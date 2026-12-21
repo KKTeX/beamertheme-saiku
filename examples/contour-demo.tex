@@ -1,0 +1,32 @@
+% Run with the saiku player, advance with the arrow keys.
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=68,valign=middle},
+  animation={transition=morph,duration=1.2}}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{sea}{HTML}{1A5796}
+\definecolor{fire}{HTML}{C65035}
+\begin{document}
+\begin{frame}
+  \centering\saikumorph{shape}{\tikz\fill[sea] (0,0) circle (15mm);}
+\end{frame}
+\begin{frame}
+  \centering\saikumorph{shape}{\tikz\fill[sea] (0,0) rectangle (30mm,30mm);}
+\end{frame}
+\begin{frame}
+  \centering\saikumorph{shape}{\tikz\fill[fire] (0,0)--(30mm,0)--(15mm,30mm)--cycle;}
+\end{frame}
+\begin{frame}
+  \centering\saikumorph{curve}{\tikz\draw[line width=2pt,sea] (0,0)--(5,1);}
+\end{frame}
+\begin{frame}
+  \centering\saikumorph{curve}{\tikz\draw[line width=3pt,fire] (0,0) .. controls(1,4) and (3,-2) .. (5,1);}
+\end{frame}
+\begin{frame}
+  \centering\saikumorph{shape}{\tikz\fill[sea,even odd rule] (0,0) circle(15mm) (0,0) circle(9mm);}
+\end{frame}
+\begin{frame}
+  \centering\saikumorph{shape}{\tikz\fill[fire] (0,0) rectangle (30mm,30mm);}
+\end{frame}
+\end{document}

@@ -1,0 +1,26 @@
+% 「動きを編集」で棒の端を動かし、TeX と差分からこの原稿に反映できる。
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=68,valign=middle},
+  color={ink=173C39,accent=007760,surface=FBFAF7},animation={duration=.65}}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{順番を入れ替える}
+  \centering\Large
+  \saikuanimate[id=a,in=rise,start=click]{問題}\quad
+  \saikuanimate[id=b,in=fade,start=click]{ヒント}\quad
+  \saikuanimate[id=c,in=wipe,start=click]{解答}
+\end{frame}
+\begin{frame}{経路を描く}
+  \centering
+  \begin{tikzpicture}[x=\saikuunit,y=\saikuunit]
+    \path[use as bounding box] (0,0) rectangle (760,300);
+    \draw[black!18] (40,80) -- (730,80);
+    \node at (70,80) {\saikuobject{ball}{\tikz\fill[accent] (0,0) circle (4mm);}};
+    \draw[accent,thick,dashed] (690,80) circle [radius=25\saikuunit];
+  \end{tikzpicture}
+  \saikuplay{ball}{route={160/-120,400/-60,620/0},smooth,trace,duration=2}
+  \saikuplay{ball}{emphasis=pulse,start=after,duration=.5}
+\end{frame}
+\end{document}

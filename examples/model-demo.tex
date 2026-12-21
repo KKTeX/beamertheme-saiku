@@ -1,0 +1,25 @@
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=56,valign=middle},color={ink=173C39,surface=FBFAF7,accent=007760}}
+\setbeamertemplate{navigation symbols}{}
+\newcommand{\crystal}{\begin{tikzpicture}[x=\saikuunit,y=\saikuunit]
+\fill[accent!5] (-165,-165) rectangle (165,165);
+\fill[accent] (0,142)--(-107,0)--(34,-26)--cycle;
+\fill[accent!55] (0,142)--(105,0)--(34,-26)--cycle;
+\fill[accent!50!black] (0,-142)--(-107,0)--(34,-26)--cycle;
+\fill[accent!75] (0,-142)--(105,0)--(34,-26)--cycle;
+\end{tikzpicture}}
+\begin{document}
+\begin{frame}{八面体を回してみよう}
+\centering
+\saikuobj[color=049381,duration=6,turn={30,360,0}]{solid}{crystal.obj}{\crystal}
+\end{frame}
+\begin{frame}{頂点を動かして形を変える}
+\centering
+\saikumodel[turn={0,110,0},duration=3,color=2D75B9,reverse,
+ target-vertices={1/0/0,0/0/1,-1/0/0,0/0/-1,0/.22/0,0/-.22/0}]{flatten}
+ {1/0/0,0/0/1,-1/0/0,0/0/-1,0/1.25/0,0/-1.25/0}
+ {1/2/5,2/3/5,3/4/5,4/1/5,2/1/6,3/2/6,4/3/6,1/4/6}{\crystal}
+\end{frame}
+\end{document}

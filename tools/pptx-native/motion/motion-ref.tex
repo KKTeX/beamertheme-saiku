@@ -1,0 +1,41 @@
+% Native playback probe. One slide, 960 x 540, clock in seconds.
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=powerpoint,margin=44,valign=middle},
+  color={ink=343434,surface=FFFFFF,accent=343434},
+  animation={duration=3,transition=none}}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{beam}{HTML}{DF2637}
+\definecolor{spring}{HTML}{EF8600}
+\definecolor{joint}{HTML}{89B700}
+\definecolor{smooth}{HTML}{00A756}
+\definecolor{arc}{HTML}{00ABCA}
+\definecolor{brake}{HTML}{2B4AD7}
+\definecolor{pivot}{HTML}{A220D5}
+\definecolor{indexink}{HTML}{808080}
+% Equal area cutouts keep the centroid independent of orientation.
+\newcommand{\marker}[1]{%
+  \tikz[x=\saikuunit,y=\saikuunit]{%
+    \fill[fill=#1] (-14,-7) rectangle (14,7);
+    \fill[black] (-8,0) circle[radius=3\saikuunit];
+    \fill[white] ( 8,0) circle[radius=3\saikuunit];}}
+\newcommand{\lane}[5]{%
+  \node[anchor=west,text=indexink,font=\saikufontsize{11}] at (56,-#2) {#1};
+  \node[anchor=west,font=\saikufontsize{14}\bfseries] at (86,-#2) {#3};
+  \node at (308,-#4) {\saikuanimate[id=#3,start=with,delay=0,duration=3,#5]{\marker{#3}}};}
+\begin{document}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay,x=\saikuunit,y=\saikuunit,every node/.style={inner sep=0pt,outer sep=0pt}]
+\begin{scope}[shift={(current page.north west)}]
+  \lane{01}{49}{beam}{49}{move={480,0},bezier={.1,.8,.3,1},emphasis=spin,angle=180}
+  \lane{02}{87}{spring}{87}{move={300,0},ease=spring,emphasis=grow,scale=1.6}
+  \lane{03}{158}{joint}{199}{ease=linear,keyframes={0/0/0/0/1,.875/120/-70/45/1.35,3/340/0/180/.8}}
+  \lane{04}{220}{smooth}{220}{move={480,0},ease=smooth}
+  \lane{05}{306}{arc}{371}{path=arc,dx=324,dy=0,ease=smooth}
+  \lane{06}{420}{brake}{391}{move={400,50},ease=out,emphasis=spin,angle=-140}
+  \lane{07}{478}{pivot}{471}{emphasis=spin,angle=90,pivot={0,.5},ease=linear}
+\end{scope}
+\end{tikzpicture}
+\end{frame}
+\end{document}

@@ -1,0 +1,75 @@
+% フレームオプションの縦位置（t・c・b・s・saikumiddle）と saiku={…} の順の検査。
+% 後に書いたほうが勝つ: [t, saiku={…}] は t のまま、[t, saiku={geometry/valign=…}] は valign。
+% 次のフレームには残らない。本文の中で、beamer が本文の上下に置く空き（\beamer@frametopskip と
+% \beamer@framebottomskip）を、期待するキーを当てたときの値と比べて log に書く。
+%   KKVALIGN <PASS か FAIL> <ラベル> <上の空き>/<下の空き> (want <キー> = <期待>)
+% tools/test-geometry.sh が PASS の数を数える。
+\documentclass{beamer}
+\usepackage{saiku}
+\saikusetup{
+  geometry = {paper = powerpoint, head = 50, foot = 30, title-gap = 20, valign = middle},
+}
+\makeatletter
+\newcommand\expectvalign[2]{%
+  \edef\kk@actual{\the\beamer@frametopskip/\the\beamer@framebottomskip}%
+  \begingroup
+    \setkeys{beamerframe}{#2}%
+    \xdef\kk@expected{\the\beamer@frametopskip/\the\beamer@framebottomskip}%
+  \endgroup
+  \typeout{KKVALIGN \ifx\kk@actual\kk@expected PASS\else FAIL\fi\space #1 \kk@actual\space(want #2 = \kk@expected)}}
+\makeatother
+
+\begin{document}
+
+\begin{frame}{既定}
+  \expectvalign{default}{saikumiddle}
+\end{frame}
+
+% saiku={…} より前に書いた t・c・b・s が残る
+\begin{frame}[t, saiku={color/accent=red}]{t の後に saiku}
+  \expectvalign{t-then-saiku}{t}
+\end{frame}
+\begin{frame}[c, saiku={geometry/ink=false}]{c の後に saiku}
+  \expectvalign{c-then-saiku}{c}
+\end{frame}
+\begin{frame}[b, saiku={geometry/title-gap=30}]{b の後に saiku}
+  \expectvalign{b-then-saiku}{b}
+\end{frame}
+\begin{frame}[s, saiku={color/accent=red}]{s の後に saiku}
+  \expectvalign{s-then-saiku}{s}
+\end{frame}
+
+% 前のフレームの t は残らない
+\begin{frame}[saiku={color/accent=red}]{saiku だけ}
+  \expectvalign{saiku-only}{saikumiddle}
+\end{frame}
+
+% saiku={…} を先に書いても t が勝つ（以前からの動き）
+\begin{frame}[saiku={color/accent=red}, t]{saiku の後に t}
+  \expectvalign{saiku-then-t}{t}
+\end{frame}
+
+% saiku の中の geometry/valign はそのフレームの縦位置になり、前に書いた t より後なので勝つ
+\begin{frame}[saiku={geometry/valign=bottom}]{saiku の valign}
+  \expectvalign{saiku-valign}{b}
+\end{frame}
+\begin{frame}[t, saiku={geometry/valign=bottom}]{t の後に valign}
+  \expectvalign{t-then-valign}{b}
+\end{frame}
+\begin{frame}[saiku={geometry/valign=bottom}, t]{valign の後に t}
+  \expectvalign{valign-then-t}{t}
+\end{frame}
+\begin{frame}{次のフレームは既定}
+  \expectvalign{after-valign}{saikumiddle}
+\end{frame}
+
+% saikumiddle の下の空きは title-gap − foot。saiku で foot を変えたら、その値で当て直す
+\saikusetup{geometry/valign=top}
+\begin{frame}[saikumiddle, saiku={geometry/foot=40}]{saikumiddle の後に foot}
+  \expectvalign{saikumiddle-then-foot}{saikumiddle}
+\end{frame}
+\begin{frame}{既定は top}
+  \expectvalign{default-top}{t}
+\end{frame}
+
+\end{document}

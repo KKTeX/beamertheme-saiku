@@ -1,0 +1,33 @@
+% look=ivory: 読んだときの設定と、主な部品が組めること
+% Instrument Sans と Noto Sans JP が OS に入っている必要がある
+\input{regression-test}
+\documentclass{beamer}
+\usepackage{saiku}
+\saikusetup{geometry/paper=16:9, look=ivory}
+\newcommand\showcolor[1]{%
+  \extractcolorspecs{#1}\testmodel\testspec\TYPE{#1: \testmodel\space\testspec}}
+\begin{document}
+\START
+\TYPE{gap: \the\saikugap}
+\TYPE{textwidth: \the\textwidth}
+\showcolor{surface}\showcolor{ink}\showcolor{accent}\showcolor{clay}
+\begin{frame}{A heading}
+  \begin{saikugrid}[raster columns=2]
+    \begin{card}[title=Card]Body\end{card}
+    \begin{tile}[title=Tile]Body\end{tile}
+  \end{saikugrid}
+\end{frame}
+\begin{frame}{Code and bars}
+\begin{codeblock}[title=deck.tex, highlight=tex, numbers]
+\documentclass{beamer}
+\usepackage{saiku}
+\end{codeblock}
+  \begin{saikubars}[width=300]
+    \saikubar{All}{1300}[1.3 s]
+    \saikubar[hero]{Block}{34}[34 ms]
+  \end{saikubars}
+\end{frame}
+\begin{frame}[saiku={color/scheme=dark}]{Dark}
+  \showcolor{surface}\showcolor{ink}
+\end{frame}
+\END

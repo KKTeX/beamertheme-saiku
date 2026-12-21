@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>saiku ｜ アニメーション</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#163632;--accent:#006c60;--line:#cedbd6;color:var(--ink);background:#eef2ef;font:14px system-ui,sans-serif}
+body{margin:0;display:grid;place-items:center;min-height:100svh}
+main{width:min(96vw,1580px,calc(max(300px,100svh - 220px)*var(--aspect,1.778) + var(--side,0px)));margin:12px 0}
+header,footer,nav,.row,.rail,.actions,.sideTitle{display:flex;align-items:center;gap:9px}
+header,footer,.sideTitle{justify-content:space-between}
+header,footer{min-height:60px;flex-wrap:wrap}
+strong{font-size:22px;letter-spacing:-.7px}
+.workspace{display:flex;gap:16px;align-items:stretch}
+.stage{flex:1;min-width:0}
+canvas{display:block;width:100%;height:auto;box-shadow:0 6px 26px #062d2412;background:white;cursor:pointer;touch-action:none}
+canvas:fullscreen{object-fit:contain;background:#101917;box-shadow:none}
+button,select{font:inherit;background:white;border:1px solid var(--line);padding:.56em .9em;border-radius:7px;color:inherit;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed=true],button[aria-expanded=true]{background:#d2e8e1;color:#00574d;border-color:#a5cfc2}
+#next{background:var(--accent);border-color:var(--accent);color:white}
+button:disabled{opacity:.45;cursor:default}
+#page,#time,.duration{font-variant-numeric:tabular-nums}
+#status{font-size:13px;color:#527069}
+#time{white-space:nowrap;font-size:12px;color:#526862}
+.rail{padding-top:12px;gap:14px}
+input{accent-color:var(--accent)}
+input[type=range]{width:100%;min-width:32px;cursor:pointer}
+#pause{padding:4px 8px;font-size:13px;white-space:nowrap}
+#targets{flex-wrap:wrap}
+#targets button{font-size:13px;padding:5px 12px}
+#targets:empty,.actions:empty,[hidden]{display:none}
+aside{position:relative;width:288px;background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.inside{position:absolute;inset:0;overflow:auto;padding:10px 14px 14px}
+.sideTitle{font-weight:650;position:sticky;top:-10px;background:white;padding:8px 0;z-index:1}
+#events{display:grid;gap:4px}
+#events button{text-align:left;border-color:transparent;background:#f6f8f7;padding:9px 10px}
+#events button.chosen{border-color:#8dbdad;background:#eaf6f1}
+.event{display:grid;grid-template-columns:1fr auto;column-gap:6px;font-size:12px;margin-top:8px}
+.event span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.track{grid-column:1/-1;margin:4px 0 0;background:#dfeae5;height:5px;border-radius:5px;overflow:hidden}
+.track i{display:block;background:#008474;height:100%;border-radius:5px;min-width:2px}
+#issues{color:#ac421e;font-size:13px;white-space:pre-line}
+#preflight{margin-bottom:10px;padding:10px 14px;border-left:4px solid #c56a19;background:#ffefd9;color:#703104}
+#preflight summary{cursor:pointer;font-weight:600}
+#preflight button{display:block;margin:6px 0;text-align:left;white-space:normal}
+#performance{color:#375b53;font-size:13px}
+#performance summary{width:fit-content;cursor:pointer}
+#performance .row{padding:10px 0;flex-wrap:wrap}
+#performance input[type=file]{max-width:210px}
+nav{flex-wrap:wrap}label{white-space:nowrap}
+@media(max-width:930px){main{--side:0px!important;width:min(95vw,calc(max(180px,100svh - 225px)*var(--aspect,1.778)))}.workspace{display:block}aside{margin-top:12px;width:100%;height:215px}#status{display:none}button,select{font-size:13px;padding:.5em .65em}footer{padding:10px 0}nav{margin-left:auto}strong{font-size:18px}}
+@media(max-width:580px){main{width:96vw}header{padding-bottom:8px}.row,nav{gap:5px}button,select,label{font-size:12px}.rail{gap:7px}.row{flex-wrap:wrap}}
+</style>
+<main>
+<header>
+ <div class="row"><strong>saiku</strong><span id="status" aria-live="polite">読み込み中</span></div>
+ <div class="row"><button id="return" hidden>元のページへ</button><select id="page" aria-label="ページ"></select><button id="auto" aria-pressed="false">自動再生</button><button id="panel" aria-expanded="false" aria-controls="side">タイムライン</button><button id="edit">動きを編集</button><button id="full">全画面</button></div>
+</header>
+<details id="preflight" hidden><summary></summary></details>
+<div class="workspace">
+ <div class="stage">
+  <canvas width="960" height="540" aria-label="スライド。クリックで次へ"></canvas>
+  <div class="rail"><button id="pause">一時停止</button><input id="seek" type="range" aria-label="再生位置" min="0" step=".001" value="0"><output id="time"></output>
+    <select id="speed" aria-label="再生速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+  </div>
+ </div>
+ <aside id="side" hidden><div class="inside"><div class="sideTitle">アニメーション順</div><div id="events"></div><p id="issues"></p></div></aside>
+</div>
+<footer>
+ <div class="row"><button id="pen" aria-pressed="false">ペン</button>
+<div id="palette" hidden><input id="pen-color" type="color" aria-label="ペンの色" value="#ca4028">
+<button id="undo-stroke">一筆戻す</button><button id="erase">全消去</button></div>
+<label><input type="checkbox" id="reduce"> 動きを減らす</label><div id="targets" class="actions"></div></div>
+ <nav><button id="back">← 戻る</button><button id="replay">再生</button><button id="next">次へ →</button></nav>
+</footer>
+<details id="performance"><summary>発表の記録と再生</summary>
+<div class="row"><label><input id="narrate" type="checkbox">マイク音声も記録</label><button id="record">記録を開始</button><button id="perform" disabled>記録を再生</button>
+<button id="save-log" disabled>記録を保存</button><label>記録を開く <input id="open-log" type="file" accept=".json"></label>
+<button id="pdf-view" hidden>元の PDF を開く</button>
+<a id="source-pdf" hidden download="slides.pdf">PDF を保存</a></div></details>
+<button id="unlock" hidden>音声を有効にして再生</button>
+</main>
+<script type="module">
+// PLAYER_SOURCE
+// EDITOR_SOURCE
+const extras=/* EXTRAS */ {};
+const deck = /* SLIDES */ [];
+const el=id=>document.getElementById(id), canvas=document.querySelector('canvas');
+const main=document.querySelector("main");
+const names={fade:"フェード",push:"プッシュ",wipe:"ワイプ",morph:"モーフ",cube:"キューブ",flip:"フリップ",dissolve:"ディゾルブ",cover:"カバー",zoom:"ズーム",circle:"円",blinds:"ブラインド"};
+const pages=await Promise.all(deck.map(preparePage));
+await loadMedia(pages,extras.assets||{},{files:extras.files});
+if(extras.sourcePDF){
+  el("pdf-view").hidden=el("source-pdf").hidden=false;
+  const file=new Blob([Uint8Array.from(atob(extras.sourcePDF),x=>x.charCodeAt(0))],{type:"application/pdf"});
+  el("source-pdf").href=URL.createObjectURL(file);
+  el("pdf-view").onclick=()=>window.open(el("source-pdf").href+"#page="+(player.state().index+1),"_blank","noopener");
+}
+function preflight(){
+  const list=el("preflight"),summary=list.querySelector("summary");
+  list.replaceChildren(summary);
+  let count=0;
+  pages.forEach((page,i)=>{
+    const warnings=timeline(page,pages[i-1]).warnings;
+    if(!warnings.length)return;
+    count++;
+    const b=node("button",(i+1)+" ページ　"+warnings.join(" ／ "));
+    b.onclick=()=>{stopAuto();player.show(i);};
+    list.append(b);
+  });
+  summary.textContent="発表前に確認　"+count+" ページに警告があります";
+  list.hidden=!count;
+  list.open=!!count;
+}
+preflight();
+pages.forEach((p,i)=>el("page").add(new Option((i+1)+" / "+pages.length,i)));
+el("reduce").checked=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let player,auto=false,timer,previous=-1;
+function node(tag,label,cls){
+  const n=document.createElement(tag);n.textContent=label;
+  if(cls)n.className=cls;
+  return n;
+}
+function stopAuto(){
+  auto=false;clearTimeout(timer);el("auto").setAttribute("aria-pressed","false");
+}
+function updateAuto(s){
+  clearTimeout(timer);
+  if(!auto||(s.playing&&!s.looping)||s.paused)return;
+  timer=setTimeout(()=>{
+    const id=s.pending[0];
+    if(id)player.trigger(id);
+    else if(!player.next())stopAuto();
+  },(s.wait??1.25)*1000/s.speed);
+}
+function refresh(s){
+  const f=s.transition;
+  const label=f&&s.index>0?(names[f.type]||f.type)+"　"+f.duration+" 秒":"";
+  el("status").textContent=[label,s.groups>1?"ステップ "+(s.group+1)+" / "+s.groups:""].filter(Boolean).join("　");
+  el("page").value=String(s.index);
+  el("return").hidden=!s.canReturn;
+  el("back").disabled=!s.index&&!s.group&&!s.canReturn;
+  el("next").textContent=s.atEnd&&!s.playing?"最初へ":"次へ →";
+  el("pause").textContent=s.paused?"続きから":s.playing?"一時停止":"再生";
+  el("pause").disabled=!s.playing&&!s.paused&&!s.duration;
+  main.style.setProperty("--aspect",canvas.width/canvas.height);
+  if(previous!==s.index){
+    previous=s.index;
+    el("targets").replaceChildren();
+    for(const id of s.triggers){
+      const b=node("button","▶ "+id);
+      b.onclick=()=>{stopAuto();player.trigger(id)};
+      el("targets").append(b);
+    }
+  }
+  s.triggers.forEach((id,i)=>el("targets").children[i].setAttribute("aria-pressed",String(s.activated.includes(id))));
+  if(!el("side").hidden)renderPanel(s);
+  updateAuto(s);
+}
+function renderPanel(s){
+  const {groups,events,warnings}=player.inspect();
+  const panel=el("events");panel.replaceChildren();
+  el("issues").textContent=warnings.join("\n");
+  function add(label,selected,entries,duration,go){
+    const b=node("button",label,selected?"chosen":"");
+    b.onclick=()=>{stopAuto();go()};
+    for(const e of entries){
+      const row=node("div","","event");
+      const name=node("span",(e.stage?e.stage+"回目 ":"")+e.id+" · "+e.effect);name.title=name.textContent;
+      row.append(name,node("span",+e.duration.toFixed(2)+" s","duration"));
+      const rail=node("div","","track"),bar=node("i","");
+      bar.style.marginLeft=100*e.at/(duration||1)+"%";bar.style.width=100*e.duration/(duration||1)+"%";
+      rail.append(bar);row.append(rail);b.append(row);
+    }
+    panel.append(b);
+  }
+  groups.forEach((d,g)=>{
+    const list=events.filter(e=>e.group===g);
+    const tr=g===0&&s.index?s.transition:null;
+    if(tr){
+      for(const e of list)e.at+=tr.duration;
+      list.unshift({id:"画面",at:0,duration:tr.duration,effect:tr.type});
+    }
+    add(g?"クリック "+g:"ページ表示",g===s.group,list,d+(tr?.duration||0),()=>{player.seek(s.index,g);player.replay()});
+  });
+  for(const id of s.triggers){
+    const list=events.filter(e=>e.trigger===id);
+    add("▶ "+id,s.activated.includes(id),list,Math.max(0,...list.map(e=>e.at+e.duration)),()=>player.trigger(id));
+  }
+}
+player=performanceRecorder(createPlayer(canvas,pages,{onMediaBlocked(){el("unlock").hidden=false},reducedMotion:el("reduce").checked,onChange:refresh,onTime(t,d){
+  el("seek").max=d||1;el("seek").value=t;el("seek").disabled=!d;
+  el("time").textContent=t.toFixed(2)+" / "+d.toFixed(2)+" s";
+}}));
+el("unlock").onclick=()=>{el("unlock").hidden=true;player.replay()};
+let recording=false, performanceLog=extras.recording,performanceRun,microphone,voiceClip,voicePlayback;
+async function startVoice(){
+  if(!navigator.mediaDevices || !window.MediaRecorder)throw Error("この環境では録音できません");
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  try{
+    const recorder=new MediaRecorder(stream),chunks=[];
+    voiceClip=new Promise((resolve,reject)=>{
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      recorder.onstop=()=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(reader.result);
+        reader.onerror=reject;
+        reader.readAsDataURL(new Blob(chunks,{type:recorder.mimeType.split(";")[0]}));
+      };
+    });
+    recorder.start();microphone=recorder;
+  }catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
+}
+function stopVoice(){
+  if(microphone){
+    if(microphone.state!=="inactive")microphone.stop();
+    microphone.stream.getTracks().forEach(t=>t.stop());microphone=null;
+  }
+}
+window.addEventListener("pagehide",stopVoice);
+function recordButtons(){
+  el("record").textContent=recording?"記録を終了":"記録を開始";
+  el("record").disabled=!!performanceRun;
+  el("narrate").disabled=recording||!!performanceRun;
+  el("perform").textContent=performanceRun?"再生を停止":"記録を再生";
+  el("open-log").disabled=recording||!!performanceRun;
+  el("perform").disabled=el("save-log").disabled=recording||!performanceLog;
+}
+recordButtons();
+el("record").onclick=async()=>{
+  el("record").disabled=true;
+  try{
+    if(recording){
+      performanceLog=player.stopRecording();recording=false;
+      if(microphone){stopVoice();performanceLog.narration=await voiceClip}
+    }else{
+      if(el("narrate").checked)await startVoice();
+      player.startRecording();recording=true;
+    }
+  }catch(err){stopVoice();el("status").textContent="記録を確認してください　"+err.message}
+  finally{recordButtons()}
+};
+el("save-log").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(performanceLog)],{type:"application/json"}));
+  a.download="show.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+el("open-log").onchange=async e=>{
+  try{performanceLog=JSON.parse(await e.target.files[0].text());recordButtons()}
+  catch{el("status").textContent="記録を開けません"}
+};
+function stopPerformance(){
+  voicePlayback?.pause();voicePlayback=null;
+  performanceRun?.stop();performanceRun=null;recordButtons();
+}
+el("perform").onclick=()=>{
+  if(performanceRun){stopPerformance();return}
+  stopAuto();
+  try{
+    const run=performanceRun=replayPerformance(player,performanceLog);
+    if(/^data:audio\/(webm|ogg|mp4|wav);base64,/.test(performanceLog.narration)){
+      voicePlayback=new Audio(performanceLog.narration);
+      voicePlayback.play().catch(()=>{el("status").textContent="録音を再生できません"});
+    }
+    const start=performance.now();
+    recordButtons();
+    function frame(now){
+      if(performanceRun!==run)return;
+      if(run.sample(Math.max(0,(now-start)/1000)))requestAnimationFrame(frame);
+      else stopPerformance();
+    }
+    frame(start);
+  }catch(err){stopPerformance();player.setManual(false);el("status").textContent=err.message}
+};
+function coords(e){
+  const r=canvas.getBoundingClientRect(),scale=Math.min(r.width/canvas.width,r.height/canvas.height);
+  return [(e.clientX-r.left-r.width/2)/scale+canvas.width/2,
+    (e.clientY-r.top-r.height/2)/scale+canvas.height/2];
+}
+const target=e=>player.hitTest(...coords(e));
+let dragging,moved=false,pen=false;
+el("pen").onclick=()=>{
+  pen=!pen;el("palette").hidden=!pen;
+  el("pen").setAttribute("aria-pressed",String(pen));
+};
+el("erase").onclick=()=>player.ink("clear");
+el("undo-stroke").onclick=()=>player.ink("undo");
+function writePoint(e,start){
+  const [x,y]=coords(e);
+  player.ink(start?"start":"point",x/canvas.width,y/canvas.width,
+    e.pointerType==="pen"?e.pressure||.5:1,el("pen-color").value,3.5,performance.now()/1000);
+}
+canvas.onpointerdown=e=>{
+  moved=false;
+  if(e.button!==0)return;
+  if(pen){
+    stopAuto();canvas.setPointerCapture(e.pointerId);moved=true;dragging={pen:true};
+    writePoint(e,true);return;
+  }
+  const id=target(e),offset=player.dragOffset(id),rotation=player.rotation(id);
+  if(!offset&&!rotation)return;
+  stopAuto();canvas.setPointerCapture(e.pointerId);
+  dragging={id,offset,rotation,start:coords(e)};
+};
+canvas.onpointermove=e=>{
+  if(dragging){
+    if(dragging.pen){writePoint(e,false);return}
+    const {id,offset,rotation,start}=dragging,[x,y]=coords(e);
+    if(Math.hypot(x-start[0],y-start[1])>2)moved=true;
+    if(moved&&rotation)player.rotateModel(id,rotation[0]+(y-start[1])*480/canvas.width,rotation[1]+(x-start[0])*480/canvas.width);
+    else if(moved)player.drag(id,offset[0]+(x-start[0])/canvas.width,offset[1]+(y-start[1])/canvas.width);
+    return;
+  }
+  const id=target(e);
+  canvas.style.cursor=pen?"crosshair":player.dragOffset(id)||player.rotation(id)?"grab":id?"pointer":"default";
+};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>{dragging=null};
+canvas.onclick=e=>{if(moved)return;stopAuto();const id=target(e);if(id)player.trigger(id);else el("next").click()};
+el("return").onclick=()=>{stopAuto();player.returnFromJump()};
+el("next").onclick=()=>{stopAuto();if(!player.next())player.show(0)};
+el("back").onclick=()=>{stopAuto();player.back()};
+el("replay").onclick=()=>{stopAuto();player.replay()};
+el("page").onchange=()=>{stopAuto();player.show(+el("page").value);el("page").blur()};
+el("speed").onchange=()=>{player.setSpeed(+el("speed").value);el("speed").blur()};
+el("seek").oninput=()=>{stopAuto();player.scrub(+el("seek").value)};
+el("pause").onclick=()=>{
+  stopAuto();const s=player.state();
+  if(s.paused)player.resume();else if(s.playing)player.pause();else player.replay();
+};
+el("auto").onclick=()=>{
+  if(auto){stopAuto();player.pause();return;}
+  auto=true;el("auto").setAttribute("aria-pressed","true");
+  const s=player.state();
+  if(s.paused)player.resume();
+  else if(s.atEnd&&!s.playing)player.show(0);
+  else updateAuto(s);
+};
+el("panel").onclick=()=>{
+  const open=el("side").hidden;
+  el("side").hidden=!open;el("panel").setAttribute("aria-expanded",String(open));main.style.setProperty("--side",open?"304px":"0px");
+  if(open)renderPanel(player.state());
+};
+el("edit").onclick=()=>{
+  stopAuto();
+  player.pause();
+  const {index}=player.state();
+  openMotionEditor({animation:{timeline,paint,offset,eventOrigin},page:pages[index],previous:pages[index-1],
+    number:index+1,apply(edits){
+      pages[index].edits=edits;
+      preflight();
+      player.show(index);
+    }});
+};
+el("reduce").onchange=()=>player.reduce(el("reduce").checked);
+el("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen();
+canvas.oncontextmenu=e=>{e.preventDefault();el("back").click()};
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==="SELECT"||e.target===el("seek"))return;
+  if(e.key===" "&&["BUTTON","INPUT"].includes(e.target.tagName))return;
+  switch(e.key){
+    case " ":case "ArrowRight":case "PageDown":el("next").click();break;
+    case "ArrowLeft":case "PageUp":el("back").click();break;
+    case "Home":stopAuto();player.show(0);break;
+    case "End":stopAuto();player.show(pages.length-1,false,true);break;
+    case "r":el("replay").click();break;
+    case "p":el("pause").click();break;
+    case "t":el("panel").click();break;
+    case "f":el("full").click();break;
+    default:return;
+  }
+  e.preventDefault();
+});
+</script>
+</html>

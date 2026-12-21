@@ -1,0 +1,49 @@
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=56,valign=middle},
+ color={ink=173C39,surface=FBFAF7,accent=007760}}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{放物線に沿って接線を動かす}
+\centering
+\saikuvar[duration=4,ease=linear]{t}{-2}{2}
+\begin{tikzpicture}[x=\saikuunit,y=\saikuunit]
+\path[use as bounding box] (-340,-60) rectangle (400,280);
+\draw[gray,->] (-320,0)--(320,0) node[right] {$x$};
+\draw[gray,->] (0,-30)--(0,245) node[above] {$y$};
+\draw[thick,accent,domain=-2.3:2.3,samples=90] plot ({120*\x},{40*\x*\x});
+\draw[gray,saiku fx={id=guide,color=A5ADA8,pen=1,segment={120*t;0;120*t;-40*t^2}}] (0,-2)--(0,2);
+\draw[red,thick,saiku fx={id=tangent,pen=3,bind-color={t;C03D29;144CC7},
+  segment={120*t-75;-40*t^2+50*t;120*t+75;-40*t^2-50*t}}] (-75,0)--(75,0);
+\fill[red,saiku fx={id=point,bind-x=120*t,bind-y=-40*t^2,bind-color={t;C03D29;144CC7}}] (0,0) circle(8);
+\node at (-231,243) {$y=x^2$};
+\node at (214,241) {傾き $2t=$};
+\node at (324,241) {\saikuanimate[id=slope,bind-value=2*t,decimals=2,bind-color={t;C03D29;144CC7}]{0.00}};
+\end{tikzpicture}
+\end{frame}
+\begin{frame}{動いている目標を追う}
+\hspace{45\saikuunit}
+\saikuanimate[id=a,follow=b,ease=linear,duration=2]{\tikz\fill[red] (0,0) circle(3mm);}
+\hspace{300\saikuunit}
+\saikuanimate[id=b,move={150,80},duration=2,ease=linear]{\tikz\draw[accent,thick] (0,0) circle(5mm);}
+\end{frame}
+\begin{frame}{系列ごとに値を更新する}
+\centering
+\saikuserieschart[type=bar,by=series,start=click,min=-10,max=10]{春,夏,秋,冬}
+ {東/007760/-4:6,8:5,6:3,-1:-3;西/CB5529/2:5,4:-3,-1:5,6:8}
+\end{frame}
+\begin{frame}{四半期ごとの差を見る}
+\centering
+\saikuserieschart[type=line,by=category,stagger=.55,min=-10,max=10]{1月,4月,7月,10月}
+ {東/007760/-4:6,8:5,6:3,-1:-3;西/CB5529/2:5,4:-3,-1:5,6:8}
+\end{frame}
+\begin{frame}{階層ごとに見せる}
+\centering
+\begin{saikuhierarchy}[in=fade]
+\saikulevel{1}{調査全体}\par\bigskip
+\saikulevel{2}{地域 A}\hspace{120\saikuunit}\saikulevel{2}{地域 B}\par\bigskip
+\saikulevel{3}{春・秋}\hspace{120\saikuunit}\saikulevel{3}{夏・冬}
+\end{saikuhierarchy}
+\end{frame}
+\end{document}

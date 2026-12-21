@@ -1,0 +1,36 @@
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=56,valign=middle},color={ink=173C39,surface=FBFAF7,accent=007760}}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{方程式 $x+3=5$ を解く}
+\centering
+\saikuobject{hint}{\colorbox{accent}{\color{white}ヒントを開く}}\quad
+\saikuanimate[trigger=hint,in=fade,start=click]{両辺から}\enspace
+\saikuanimate[trigger=hint,in=fade,start=click]{$3$ を引きます。}\par\bigskip
+\saikuanimate[id=a,exclusive=quiz]{\fbox{A \quad $x=2$}}
+\qquad
+\saikuanimate[id=b,exclusive=quiz]{\fbox{B \quad $x=8$}}\par\medskip
+\saikuanimate[trigger=a,in=rise]{正解です。}\quad
+\saikuanimate[trigger=b,in=rise]{引き算で確かめましょう。}\par\bigskip
+\saikuanimate[id=proof,jump=2]{\textcolor{accent}{計算過程を見る}}\qquad
+\hyperlink{detail}{補足へ}\qquad
+\saikuanimate[in=fade,start=click]{検算 $2+3=5$}
+\end{frame}
+\begin{frame}{両辺から同じ数を引く}
+\centering
+\hypertarget{detail}{}
+$x+3-3=5-3$\qquad $x=2$\par\bigskip
+\saikuanimate[id=return,jump=return]{\fbox{問題に戻る}}
+\end{frame}
+\begin{frame}{赤い点をドラッグする}
+\centering
+\begin{tikzpicture}[x=\saikuunit,y=\saikuunit]
+\draw[very thin,gray!40,step=40\saikuunit] (0,0) grid (640,240);
+\draw[thick,accent,saiku connect=A/B] (120,80)--(520,160);
+\fill[red,saiku fx={id=A,draggable}] (120,80) circle(12);
+\fill[red,saiku fx={id=B,draggable}] (520,160) circle(12);
+\end{tikzpicture}
+\end{frame}
+\end{document}

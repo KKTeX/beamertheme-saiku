@@ -1,0 +1,45 @@
+\documentclass{beamer}
+\usepackage{saiku}
+\saikusetup{look=ivory,geometry={paper=16:9,margin=64,valign=middle},
+ animation={duration=1.3,transition=morph}}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{文字・単語・文節を動かす}
+\centering\Large
+\saikutextmorph{letters}{EAST}\par\bigskip
+\saikutextmorph[by=word]{words}{red and blue}\par\bigskip
+\saikutextmorph[by=phrase]{phrases}{点が曲線上を動く}
+\end{frame}
+\begin{frame}{文字・単語・文節を動かす}
+\centering\Large
+\saikutextmorph{letters}{SEAT}\par\bigskip
+\saikutextmorph[by=word]{words}{blue and red}\par\bigskip
+\saikutextmorph[by=phrase]{phrases}{曲線上を|点が|動く}
+\end{frame}
+\begin{frame}{引数を入れ替える}
+\begin{codeblock}[morph code=call,morph unit=token,code font=\ttfamily\saikufontsize{32}]
+draw(left, right)
+\end{codeblock}
+\end{frame}
+\begin{frame}{引数を入れ替える}
+\begin{codeblock}[morph code=call,morph unit=token,code font=\ttfamily\saikufontsize{32}]
+draw(right, left)
+\end{codeblock}
+\end{frame}
+\begin{frame}{置換積分}
+\centering\Large
+\saikumath{\int(&\saikuterm{inner}{x^2+1}&)^3&\,2x\,dx}
+\end{frame}
+\begin{frame}{置換積分}
+\centering\Large
+\saikumath{\int &\saikuterm{inner}{u}&^3&\,du}
+\end{frame}
+\begin{frame}{親項目と子項目を一緒に表示}
+\begin{saikuparagraphs}[by=parent]
+\saikuparagraph{1}{1. 変数を置き換える}
+\saikuparagraph{2}{$u=x^2+1$}
+\saikuparagraph{1}{2. 微分する}
+\saikuparagraph{2}{$du=2x\,dx$}
+\end{saikuparagraphs}
+\end{frame}
+\end{document}

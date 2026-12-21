@@ -1,0 +1,40 @@
+% bash tools/build.sh examples/keyframes-demo.tex
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=56,valign=middle},
+ color={ink=173C39,surface=FBFAF7,accent=007760}}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{時刻を決めて動かす}
+\hspace{80\saikuunit}%
+\saikuanimate[id=box,ease=linear,
+  keyframes={0/0/0/0/1/1/ED5337,1/240/-130/90/1.5/.85/007760,
+  2.5/540/0/180/1/1/164772}]{\tikz\fill[red] (0,0) rectangle (8mm,5mm);}
+\end{frame}
+\begin{frame}{支点を動かしながら回す}
+\hspace{125\saikuunit}%
+\saikugroup[move={200,0},duration=2,ease=linear]{rig}{%
+  \saikuobject{arm}{\tikz\fill[red] (0,0) rectangle (23mm,2mm);}%
+  \quad\saikuanimate[id=label,in=rise,start=with]{振り子}}
+\saikuplay{arm}{emphasis=spin,angle=90,pivot={0,.5},start=with,duration=2,ease=linear}
+\end{frame}
+\begin{frame}{カスタム速度曲線}
+\saikuanimate[id=dot,move={430,0},bezier={.1,.8,.3,1},duration=2,finish=dim]%
+  {\tikz\fill[red] (0,0) circle(4mm);}
+\end{frame}
+\begin{frame}{ページを送るまで繰り返す}
+\centering
+\saikuanimate[id=fan,emphasis=spin,duration=2,repeat=until-end,ease=linear]%
+  {\tikz\fill[accent] (0,0) rectangle (14mm,2mm);}\quad
+\saikuanimate[in=fade,start=click,finish=next-hide]{一定の速度}\quad
+\saikuanimate[in=fade,start=click]{回転が続く}
+\end{frame}
+\begin{frame}{子の現在地}
+\centering
+\saikuobject{car}{\tikz\fill[accent] (0,0) rectangle (16mm,4mm);}\quad
+\saikuanimate[id=wheel,parent=car]{\tikz\fill[red] (0,0) circle(2mm);}
+\saikuplay{car}{move={100,0},duration=1,ease=linear}
+\saikuplay{wheel}{move={0,60},start=with,duration=1,ease=linear}
+\end{frame}
+\end{document}

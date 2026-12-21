@@ -1,0 +1,24 @@
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{look=ivory,geometry/paper=16:9}
+\setbeamertemplate{navigation symbols}{}
+
+\begin{document}
+\begin{frame}[plain]
+  \centering
+  \begin{tikzpicture}
+    \node[font=\Huge] at (0,0) {saiku};
+    \draw[claydeep,line width=2pt,line cap=round,
+          saiku fx={in=draw,duration=1.5,ease=smooth}]
+      (-2.4,-.6) .. controls (-1,-.45) and (1,-.65) .. (2.4,-.5);
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}[plain,saiku={animation={transition=push,direction=left,duration=.6}}]
+  \centering\Large
+  $x^2+6x+5$\par\medskip
+  \saikuanimate[in=wipe,start=click,duration=.6]{$=x^2+6x+9-4$}\par\medskip
+  \saikuanimate[in=rise,start=click,duration=.5]{$=(x+3)^2-4$}
+\end{frame}
+\end{document}

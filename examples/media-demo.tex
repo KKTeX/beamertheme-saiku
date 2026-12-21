@@ -1,0 +1,27 @@
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=56,valign=middle},color={ink=173C39,surface=FBFAF7,accent=007760}}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{音と映像のタイミング}
+\centering
+\saikutiming{bpm=120,wait=.5,wait-1=.25}
+\saikumedia[volume=.3]{music}
+\saikumedia[at=.25]{movie}
+\saikumark{accent}{1.5}
+\saikuanimate[id=video,video=movie]{\tikz\fill[accent!15] (0,0) rectangle (360\saikuunit,180\saikuunit);}
+\par\bigskip
+\saikuanimate[in=fade,at=0]{1}\qquad
+\saikuanimate[in=fade,beat=1]{2}\qquad
+\saikuanimate[in=fade,beat=2]{3}\qquad
+\saikuanimate[in=fade,bookmark=accent]{4}\par\bigskip
+\saikuobject{bell}{\fbox{合図}}\quad
+\saikuanimate[trigger=bell,in=fade]{もう一度}
+\saikumedia[trigger=bell,volume=.4]{ding}
+\qquad\saikuanimate[start=click,in=rise]{次の小節へ}
+\end{frame}
+\begin{frame}{再生終了}
+\centering\saikutiming{wait=.1}音と映像が止まります。
+\end{frame}
+\end{document}

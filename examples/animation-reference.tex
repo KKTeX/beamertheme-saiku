@@ -1,0 +1,181 @@
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{look=ivory,geometry/paper=16:9}
+\setbeamertemplate{navigation symbols}{}
+
+\begin{document}
+
+% 動きの組み合わせ
+\begin{frame}{動きの組み合わせ}
+\saikuanimate[in=fade,emphasis=pulse,out=wipe,
+  start=click,out-start=click,duration=.5]{ここに注目}
+\end{frame}
+
+% 開始のタイミング
+\begin{frame}{開始のタイミング}
+\saikuanimate[in=rise,start=click,duration=.6]{問題}\quad
+\saikuanimate[in=fade,start=with,delay=.2,duration=.6]{ヒント}\quad
+\saikuanimate[in=wipe,start=after,duration=.4]{答え}
+\end{frame}
+
+% 段落と画像
+\begin{frame}{段落と画像}
+\begin{saikuanimation}[in=fly,start=click]{.7\linewidth}
+  \textbf{平方完成の手順}\par
+  一次の係数を半分にし、その二乗を足して引きます。
+\end{saikuanimation}
+\end{frame}
+
+% 文字と単語
+\begin{frame}{文字と単語}
+\saikuanimatetext[in=rise,by=letter,stagger=.065]{奇数を足すと？}\par
+\saikuanimatetext[in=fade,by=word,start=click,stagger=.2]{Design once. Just write.}
+\end{frame}
+
+% 箇条書き
+\begin{frame}{箇条書き}
+\begin{saikusteps}[dim]
+  \item 一次の係数を半分にする。
+  \item その数を二乗する。
+  \item 同じ数を足して引く。
+\end{saikusteps}
+\end{frame}
+
+% 対象とスタイル
+\saikuNewAnimation{notice}{emphasis=pulse,duration=.6}
+\begin{frame}{点を移動する}
+  \saikuobject{point}{$\bullet$}\hfill\saikuobject{goal}{$\circ$}
+  \saikuplay{point}{move={80,0}}
+  \saikuplay{point}{to=goal,path=arc,duration=.9}
+  \saikuplay{goal}{style=notice,start=with}
+  \saikuplay{point}{home}
+\end{frame}
+
+% クリック対象
+\begin{frame}{クリック対象}
+\saikuobject{hint}{ヒント}\quad
+\saikuanimate[trigger=hint,in=wipe]{一次の係数を半分にします。}
+\end{frame}
+
+% 移動経路
+\begin{frame}{移動経路}
+\saikuanimate[route={80/-50,160/0,240/-50},smooth,orient,trace,
+  duration=2,ease=linear,color=CC5533]{$\blacktriangleright$}
+\end{frame}
+
+% 視点の移動
+\begin{frame}{式を拡大する}
+  \centering
+  \saikuobject{formula}{$(x+3)^2-4$}
+  \saikucamera[scale=2.5,duration=1]{formula}
+  \saikucamera{home}
+\end{frame}
+
+\saikusetup{animation={
+  transition=push,direction=left,overlay=fade,duration=.4
+}}
+
+% フレーム別の設定
+\begin{frame}[saiku={animation={transition=wipe,duration=.55}}]{解き方}
+  $1+3+5+7=$\uncover<2->{$16$}
+\end{frame}
+
+% モーフ
+\begin{frame}
+  \saikumorph{eq}{$a^2+b^2=c^2$}
+\end{frame}
+\begin{frame}[saiku={animation={transition=morph,duration=.9}}]
+  \hfill{\Large\saikumorph{eq}{$a^2+b^2=c^2$}}
+\end{frame}
+
+% 1 行ずつ変形
+\begin{frame}{分配法則}
+  \begin{saikuderive}[1.2]
+    a(b+c) \\
+    ab+ac \\
+    a(b+c)
+  \end{saikuderive}
+\end{frame}
+
+% 式の対応付け
+\begin{frame}
+  \saikumath[sum]{x+3=7}
+\end{frame}
+\begin{frame}[saiku={animation/transition=morph}]
+  \saikumath[sum]{x=7-3}
+\end{frame}
+
+% 線と塗り
+\begin{frame}{線と塗り}
+\begin{tikzpicture}
+  \draw[thick,saiku draw=1.5] (0,0) parabola (2,1);
+  \draw[blue,saiku scan=1.2] (0,0) -- (2,0);
+  \fill[orange,saiku bar=.8] (3,0) rectangle (3.5,1.5);
+\end{tikzpicture}
+\end{frame}
+
+% 線と塗り
+\begin{frame}{線と塗り}
+\begin{tikzpicture}
+  \draw[thick,saiku fx={in=draw,emphasis=scan,duration=1,
+        ease=linear,color=FF9900}]
+    (0,0) .. controls (1,1) and (2,-1) .. (3,0);
+\end{tikzpicture}
+\end{frame}
+
+% 動く点の接続
+\begin{frame}
+  \begin{tikzpicture}
+    \node (A) at (0,0) {\saikuobject{first}{A}};
+    \node (B) at (4,0) {\saikuobject{last}{B}};
+    \draw[->,saiku connect=first/last] (A)--(B);
+  \end{tikzpicture}
+  \saikuplay{first}{move={40,-60},duration=1}
+  \saikuplay{last}{move={-40,60},duration=1,start=with}
+  \saikuplay{first,last}{home}
+\end{frame}
+
+% カウント
+\begin{frame}{カウント}
+\saikucount[duration=2,decimals=2]{0}{3.14}
+\end{frame}
+
+% 棒グラフと円グラフ
+\begin{frame}{棒グラフと円グラフ}
+\saikuchart[type=bar,stagger=.25]{A/12/blue,B/18/orange}
+\qquad
+\saikuchart[type=pie,start=click]{A/12/blue,B/18/orange}
+\end{frame}
+
+% 表
+\begin{frame}{表}
+\begin{saikutableanim}[by=column,in=rise]{lrr}
+  月   & 4月 & 5月 \\
+  人数 & 12  & 18
+\end{saikutableanim}
+\end{frame}
+
+% コードの行操作
+\begin{frame}
+\begin{codeblock}[title=area.py,focus lines={1|2-3|4},morph code=area]
+a, b, c = 3, 4, 6
+left = a * b
+right = a * c
+print(left + right)
+\end{codeblock}
+\end{frame}
+
+\begin{frame}[saiku={animation={transition=morph,duration=1}}]
+\begin{codeblock}[title=area.py,morph code=area]
+a, b, c = 3, 4, 6
+print(a * (b + c))
+\end{codeblock}
+\end{frame}
+
+% 答えの表示
+\begin{frame}{平方完成}
+  $x^2+6x+5$\par
+  \saikuanimate<2->[in=rise]{$=(x+3)^2-4$}
+\end{frame}
+\end{document}
