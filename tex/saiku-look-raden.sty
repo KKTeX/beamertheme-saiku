@@ -1,0 +1,128 @@
+%% saiku-look-raden.sty — 螺鈿（らでん）の look。黒漆に、夜光貝の片をはめ込む
+%%
+%% Copyright (c) 2026 Kosei Kawaguchi (a.k.a. KKTeX)
+%% Released under the MIT License (see LICENSE.md)
+%% saiku v0.1.0 (2026-12-18)
+%%
+%%   \saikusetup{look=raden}
+%%   \saikusetup{look=raden, craft={mark=細工}}     表紙に大きな題字を置き、字の形に貝をはめ込む
+%%
+%% 部品の名前と使い方は saiku-craft.sty と look=ivory のとおり。絵はすべて Lua で計算した図形で、
+%% 画像は使わない。書体は TeX Live にあるもの（Playfair Display・Chivo・Geist Mono・原ノ味）だけを使う。
+%% 漆の地なので白地はない（scheme=light でも黒）。
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{saiku-look-raden}[2026/12/18 v0.1.0 saiku look: mother-of-pearl inlay on black lacquer]
+
+\saikuNewColorPalette{raden}{
+  ink = ECEAE6, surface = 08080B, accent = 4FC4BE, info = 8F8AD8, alert = F0728C, highlight = F2C879,
+  muted = ink!72!surface, body = ink!92!surface, panel = 15151B, line = ink!24!surface, linestrong = ink!42!surface,
+  chip = ink!15!surface,
+  accentstrong = 9BE4D3, accentsoft = accent!17!surface, infostrong = C3BEF6, infosoft = info!20!surface,
+  alertsoft = alert!16!surface, highlightsoft = highlight!18!surface,
+  marker = 9BE4D3, markerink = 08080B, onaccent = 08080B, doorink = ink,
+  codefg = ink, codekeyword = 8FE0D0, codefunction = C3BEF6, codeprompt = 8FE0D0, termtext = ink!70!surface,
+}
+
+\saikusetup{
+  font = {
+    preset = none,
+    sans  = { latin = Chivo, latin-options = { Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold,
+                ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic },
+              ja = HaranoAjiGothic, ja-options = { Extension=.otf, UprightFont=*-Medium, BoldFont=*-Bold } },
+    serif = { latin = PlayfairDisplay, latin-options = { Extension=.otf, UprightFont=*-Bold, BoldFont=*-Black,
+                ItalicFont=*-BoldItalic, BoldItalicFont=*-BlackItalic, Numbers=Lining },
+              ja = HaranoAjiMincho, ja-options = { Extension=.otf, UprightFont=*-Bold, BoldFont=*-Heavy } },
+    mono  = { latin = GeistMono, latin-options = { Extension=.otf, UprightFont=*-Regular, BoldFont=*-SemiBold },
+              ja = HaranoAjiGothic, ja-options = { Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold } },
+    text  = sans, math = NewCMMath-Book.otf, size = 24, leading = 1.5,
+  },
+  color = { palette = raden },
+}
+\RequirePackage{saiku-craft}
+\makeatletter
+
+%% ---------------------------------------------------------------------------
+%% 絵
+%% ---------------------------------------------------------------------------
+%% 表紙: 題字（craft/mark）がなければ月と波、あれば粉だけを流して字に貝をはめ込む
+\newcommand\saikucraft@coverart{%
+  \ifx\saikucraft@mark\@empty\def\saikuraden@c{false, 56, 120, 420, 500}\else%
+    %% 題と副題のまわりは粉を空ける
+    \edef\saikuraden@c{true, 56, \fpeval{\saikuraden@low-66}, \ifx\saikuraden@y\saikuraden@low 392\else 600\fi, \fpeval{\saikuraden@low+108}}\fi
+  \saikucraft@art{\saikucraft@W}{\saikucraft@H}{R.cover(\saikucraft@W, \saikucraft@H, \saikuraden@c)}}
+%% 題字のある表紙。題が題字の左に収まれば横に並べ、長ければ題字を上げて、下に用紙の幅で題を置く
+\let\saikuraden@titletext\saikucraft@titletext
+\newcommand\saikuraden@byline{\insertauthor
+  \ifx\insertinstitute\@empty\else\hspace{24\saikuunit}{\let\and\saikuraden@and\insertinstitute}\fi
+  \ifx\insertdate\@empty\else\hspace{24\saikuunit}\insertdate\fi}
+\newcommand\saikuraden@and{\hspace{16\saikuunit}}
+\renewcommand\saikucraft@titleprep{%
+  \ifx\saikucraft@mark\@empty\else
+    %% 題字の大きさ: 幅 636、上限 318
+    \sbox\z@{\rmfamily\saikufontsize{100}\saikucraft@mark}%
+    \saikucraft@tou\saikuraden@w{\wd\z@}%
+    \edef\saikuraden@s{\fpeval{round(min(318, 63600/\saikuraden@w),1)}}%
+    \edef\saikuraden@y{\fpeval{392+(\saikucraft@H-540)/2}}%
+    \let\saikuraden@low\saikuraden@y
+    \sbox\z@{\rmfamily\saikufontsize{64}\inserttitle}%
+    \ifdim\wd\z@>\fpeval{\saikucraft@W-120-\saikuraden@s*\saikuraden@w/100}\saikuunit
+      \saikucraft@fitstart
+      \saikucraft@fit{\dimexpr\paperwidth-\beamer@leftmargin-\beamer@rightmargin\relax}{1}{56,50,44,40}{\saikucraft@titlefont}{\inserttitle}%
+      \saikucraft@fit{\dimexpr\paperwidth-\beamer@leftmargin-\beamer@rightmargin\relax}{2}{44,40,36,32}{\saikucraft@titlefont}{\inserttitle}%
+      \saikucraft@fitend
+      %% 題の上端から 24 あけて題字を置く。題字の上は 44 あける
+      \edef\saikuraden@top{\fpeval{\saikuraden@low-(\the\saikucraft@lines-1)*1.16*\saikucraft@fitsize-.9*\saikucraft@fitsize-24}}%
+      \edef\saikuraden@s{\fpeval{round(min(\saikuraden@s, (\saikuraden@top-44)/.98),1)}}%
+      \edef\saikuraden@y{\fpeval{\saikuraden@top-.1*\saikuraden@s}}%
+    \fi
+  \fi}
+\renewcommand\saikucraft@titletext{%
+  \ifx\saikucraft@mark\@empty\saikuraden@titletext\else
+    \node[anchor=base east, text=ink] at (\paperwidth-24\saikuunit,-\saikuraden@y\saikuunit)
+      {\rmfamily\saikufontsize{\saikuraden@s}\saikuinlay{\saikucraft@mark}};
+    \ifx\saikuraden@y\saikuraden@low
+      \node[anchor=base west, text=ink, font={\rmfamily\saikufontsize{64}}] (saiku title)
+        at (\beamer@leftmargin-4\saikuunit,-\saikuraden@low\saikuunit) {\inserttitle};
+    \else
+      \node[anchor=base west, text=ink, inner sep=0pt] (saiku title) at (\beamer@leftmargin,-\saikuraden@low\saikuunit)
+        {\parbox[b]{\dimexpr\paperwidth-\beamer@leftmargin-\beamer@rightmargin\relax}{\raggedright
+          \let\saikucraft@size\saikucraft@fitsize\saikucraft@titlefont\inserttitle}};
+    \fi
+    \node[anchor=base west, text=ink, font={\sffamily\saikufontsize{22}}] at (\beamer@leftmargin,-\saikuraden@low\saikuunit-54\saikuunit) {\insertsubtitle};
+    \node[anchor=base west, text=ink, font={\sffamily\saikufontsize{22}}] at (\beamer@leftmargin,-\saikuraden@low\saikuunit-92\saikuunit) {\saikuraden@byline};
+  \fi}
+\renewcommand\saikucraft@patterns{seigaiha,asanoha,hexagon,kagome}
+\newcommand\saikucraft@doorart{\saikucraft@art{\saikucraft@W}{\saikucraft@H}{%
+  R.door(\saikucraft@W, \saikucraft@H, "\saikucraft@dpat", "\saikucraft@dshp")}}
+\newcommand\saikucraft@groundart{\saikucraft@art{\saikucraft@W}{\saikucraft@H}{R.ground(\saikucraft@W, \saikucraft@H)}}
+\newcommand\saikucraft@cornerart{\saikucraft@art{104}{104}{R.corner(104)}}
+\newcommand\saikucraft@patternart{%
+  \ifx\saikucraft@pt@gap\@empty\def\saikucraft@pt@gap{2}\fi
+  \saikucraft@art{\saikucraft@w}{\saikucraft@h}{R.pattern(\saikucraft@w, \saikucraft@h,
+    "\saikucraft@pt@unit", \saikucraft@pt@size, \saikucraft@pt@x, \saikucraft@pt@y, \saikucraft@pt@gap)}}
+\newcommand\saikucraft@inlayart{%
+  \def\saikucraft@tmp{auto}\ifx\saikucraft@s\saikucraft@tmp\edef\saikucraft@s{math.max(5, \saikucraft@em*.0535)}\fi
+  \saikucraft@art{\saikucraft@w}{\saikucraft@h}{R.mosaic(0, 0, \saikucraft@w, \saikucraft@h, \saikucraft@s, .24, .70)}}
+%% 横棒: 割貝を敷く。相手は色を抜いた貝
+\newcommand\saikucraft@fillart[1]{%
+  \edef\saikucraft@gray{\ifnum\pdf@strcmp{#1}{hero}=\z@ false\else true\fi}%
+  \ifx\saikucraft@barpattern\@empty
+    \saikucraft@art{\saikucraft@w}{\saikucraft@h}{R.bar(\saikucraft@w, \saikucraft@h, 15, \saikucraft@gray)}%
+  \else
+    \saikucraft@art{\saikucraft@w}{\saikucraft@h}{R.pattern(\saikucraft@w, \saikucraft@h, "\saikucraft@barpattern", \saikucraft@h*.577, 0, 0, 1)}%
+  \fi}
+%% 箱の縁とコードの板
+\newcommand\saikucraft@edge[1]{%
+  \ifnum\pdf@strcmp{#1}{alert}=\z@
+    \fill[alert] (0,0) rectangle (\saikucraft@w\saikuunit,-4\saikuunit);
+  \else\ifnum\pdf@strcmp{#1}{accent}=\z@
+    \saikucraft@hex\saikuraden@face{accentsoft}%
+    \node[anchor=north west] at (0,0) {\saikucraft@art{\saikucraft@w}{\saikucraft@h}{R.frame(\saikucraft@w, \saikucraft@h, 5, "\saikuraden@face")}};
+  \else
+    \node[anchor=north west] at (0,0) {\saikucraft@art{\saikucraft@w}{4}{R.strip(\saikucraft@w, 4)}};
+  \fi\fi}
+\newcommand\saikucraft@slab{%
+  \saikucraft@hex\saikuraden@face{panel}%
+  \node[anchor=north west] at (0,0) {\saikucraft@art{\saikucraft@w}{\saikucraft@h}{R.frame(\saikucraft@w, \saikucraft@h, 7, "\saikuraden@face")}};}
+\makeatother
+\endinput

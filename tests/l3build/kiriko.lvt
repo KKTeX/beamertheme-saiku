@@ -1,0 +1,29 @@
+% look=kiriko: ガラスの色に文字と強調の色が合うこと、主な部品が組めること
+% TeX Live にある書体だけを使う
+\input{regression-test}
+\documentclass[aspectratio=169]{beamer}
+\usepackage{saiku}
+\saikusetup{look=kiriko}
+\newcommand\showcolor[1]{%
+  \extractcolorspecs{#1}\testmodel\testspec\TYPE{#1: \testmodel\space\testspec}}
+\title{A Title}\author{A}\date{}
+\begin{document}
+\START
+\TYPE{gap: \the\saikugap}
+\showcolor{surface}\showcolor{ink}\showcolor{accent}
+\begin{frame}[plain]\titlepage\end{frame}
+\section{One}
+\begin{frame}[plain]\sectionpage\end{frame}
+\saikusetup{craft={glass=beni}}
+\TEST{beni}{\showcolor{surface}\showcolor{ink}\showcolor{accent}}
+\saikusetup{craft={glass=2277AA}}
+\TEST{hex}{\showcolor{accent}}
+\begin{frame}[saiku={color/scheme=dark}]{Dark}
+  \showcolor{surface}\showcolor{ink}
+  \begin{card}[title=Card]\saikupattern[pattern=kiku, glass=midori]{100}{60}\end{card}
+  {\saikufontsize{100}\saikuinlay{字}}
+\end{frame}
+\begin{frame}{Bars}
+  \begin{saikubars}\saikubar{All}{1300}\saikubar[hero]{Block}{34}\end{saikubars}
+\end{frame}
+\END

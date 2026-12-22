@@ -3,7 +3,7 @@
 % 照合の道具（Lua 側で数え、最後に SUMMARY を出す）
 % ---------------------------------------------------------------------------
 \directlua{
-  saiku = { pass = 0, fail = 0 }
+  saiku = saiku or {}; saiku.pass, saiku.fail = 0, 0
   local function report(ok, label, what)
     if ok then saiku.pass = saiku.pass + 1 else saiku.fail = saiku.fail + 1 end
     texio.write_nl('term and log', 'KKTEST ' .. (ok and 'PASS ' or 'FAIL ') .. label .. ' ' .. what)

@@ -1,0 +1,18 @@
+% 切子の look の見本。もう1つの look の見本と同じ原稿（craft-body.tex）を組む
+\documentclass[aspectratio=169]{beamer}
+\usetheme{saiku}
+\saikusetup{look=kiriko}
+\input{craft-body}
+
+\begin{frame}[fragile]{一行で切り替わる}
+\begin{codeblock}[code font=\ttfamily\saikufontsize{26}[1.7]]
+\documentclass{beamer}
+\usetheme{saiku}
+\saikusetup{look=kiriko}  % 切子
+\begin{document}
+\end{codeblock}
+\end{frame}
+
+\begin{frame}[saiku={heading/style=statement}]{片から、全体へ}
+\end{frame}
+\end{document}

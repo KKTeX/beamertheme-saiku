@@ -1,0 +1,114 @@
+% 切子と螺鈿の見本の本文（kiriko-demo.tex と raden-demo.tex が読む）。コードのページから後は、それぞれのファイルに書く
+\title{Saiku}
+\subtitle{細工でつくるスライド}
+\author{KKTeX}
+\date{2026}
+
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{今日の話}
+  \saikuagenda[600\saikuunit]{敷き詰める, 比べる, 組み立てる, 書く}
+\end{frame}
+
+\section{敷き詰める}
+\begin{frame}[plain]\sectionpage\end{frame}
+
+\begin{frame}{敷き詰められる形は三つ}
+  \framesubtitle{\saikufontsize{36}$(n-2)(m-2)=4$}
+  \begin{columns}[T]
+    \foreach \u/\s/\x/\y/\n/\m in {tri/110.9/17.15/0/3/6, square/64/0/0/4/4, hexagon/85.33/42.67/22.1/6/3}{%
+      \begin{column}{256\saikuunit}
+        \saikupattern[pattern=\u, size=\s, x=\x, y=\y]{256}{192}\par\vspace{18\saikuunit}
+        {\saikufontsize{30}$n=\n,\enspace m=\m$}
+      \end{column}}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{なぜ三つしかないのか}
+  \begin{columns}[T]
+    \begin{column}{.47\textwidth}
+      \begin{itemize}
+        \item 正$n$角形の内角は $\pi-\dfrac{2\pi}{n}$
+        \item 一点に $m$ 枚集まると $2\pi$
+        \item 整理すると $\dfrac1n+\dfrac1m=\dfrac12$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.47\textwidth}
+      \begin{callout}[title=自然数の組は三つだけ]
+        $(n,m)=(3,6),\ (4,4),\ (6,3)$
+      \end{callout}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{定理と注意}
+  \begin{block}{蜂の巣予想}
+    面積の等しい図形で平面を分けるとき、境界が最も短いのは正六角形である。
+  \end{block}
+  \begin{alertblock}{証明は1999年}
+    予想は古代からあり、Hales が証明した。
+  \end{alertblock}
+\end{frame}
+
+\section{比べる}
+\begin{frame}[plain]\sectionpage\end{frame}
+
+\begin{frame}{周がいちばん短いのは六角形}
+  \begin{saikubars}[bar=64]
+    \saikubar{正三角形}{4.559}[4.56]
+    \saikubar{正方形}{4}[4.00]
+    \saikubar[hero]{正六角形}{3.722}[3.72]
+  \end{saikubars}
+  \par\vspace{28\saikuunit}{\saikufontsize{22}面積 1 のときの周の長さ}
+\end{frame}
+
+\begin{frame}{三つの形をくらべる}
+  \begin{saikubench}[hero=4, head=.30]
+              & 正三角形 & 正方形 & 正六角形 \\
+    内角       & 60°     & 90°   & 120°    \\
+    一点に集まる数 & 6     & 4     & 3       \\
+    周の長さ    & 4.56    & 4.00  & \win 3.72 \\
+  \end{saikubench}
+\end{frame}
+
+\begin{frame}{辺が増えると円に近づく}
+  \begin{tikzpicture}
+    \begin{axis}[saiku chart, width=640\saikuunit, height=270\saikuunit, xmin=3, xmax=12, ymin=3.4, ymax=4.6,
+        xtick={3,4,6,8,10,12}, ytick={3.4,3.8,4.2,4.6}, xlabel={辺の数}, y tick label style={/pgf/number format/fixed, /pgf/number format/precision=1, /pgf/number format/fixed zerofill}]
+      \addplot[saiku series=chartgray, mark=none, dashed] coordinates {(3,3.545)(12,3.545)} \saikuendlabel{円};
+      \addplot[saiku series=accent] coordinates {(3,4.559)(4,4)(5,3.812)(6,3.722)(8,3.641)(10,3.605)(12,3.586)};
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+
+\section{組み立てる}
+\begin{frame}[plain]\sectionpage\end{frame}
+
+\begin{frame}{三つの箱を並べる}
+  \begin{saikugrid}
+    \begin{card}[title=切る]素材を決まった形の片に切り分ける。\end{card}
+    \begin{card}[title=並べる]すきまなく片を置いていく。\end{card}
+    \begin{card}[title=磨く]面をそろえて、光の当たり方を整える。\end{card}
+  \end{saikugrid}
+  \begin{saikugrid}
+    \begin{step}[title=設計]文様を選ぶ。\end{step}
+    \begin{step}[title=制作]片を組む。\end{step}
+    \begin{step}[title=仕上げ]全体を見る。\end{step}
+  \end{saikugrid}
+\end{frame}
+
+\begin{frame}{原稿からスライドになるまで}
+  \centering
+  \begin{tikzpicture}[node distance=88\saikuunit]
+    \node[saiku fig box] (a) {原稿};
+    \node[saiku fig hero, right=of a] (b) {Saiku};
+    \node[saiku fig box, right=of b] (c) {PDF};
+    \draw[saiku fig arrow] (a) -- node[saiku fig label, above=10\saikuunit] {読む} (b);
+    \draw[saiku fig arrow] (b) -- node[saiku fig label, above=10\saikuunit] {組む} (c);
+  \end{tikzpicture}\par\vspace{44\saikuunit}
+  \chip{tcolorbox}\hspace{12\saikuunit}\chip{TikZ}\hspace{12\saikuunit}\chip{fontspec}\hspace{12\saikuunit}\badge{NEW}
+\end{frame}
+
+\section{書く}
+\begin{frame}[plain]\sectionpage\end{frame}

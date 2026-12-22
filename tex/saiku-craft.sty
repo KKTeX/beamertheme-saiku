@@ -1,0 +1,695 @@
+%% saiku-craft.sty — 細工の look（kiriko・raden）の共通部分
+%%
+%% Copyright (c) 2026 Kosei Kawaguchi (a.k.a. KKTeX)
+%% Released under the MIT License (see LICENSE.md)
+%% saiku v0.1.0 (2026-12-18)
+%%
+%% 直接読まない。\saikusetup{look=kiriko} か {look=raden} が読む。
+%% 箱・表・グラフ・行内の部品の名前と使い方は look=ivory と同じなので、本文を変えずに look= だけを
+%% 替えられる（写真のページ saikuphotopage と \saikucoverimage、章ナビ \saikuivorynav などはない）。
+%% 色は役割の名前だけで書き、素材（ガラス・貝）の絵は look が決める次の命令で描く。
+%%   \saikucraft@coverart \saikucraft@doorart \saikucraft@cornerart \saikucraft@fillart \saikucraft@edge \saikucraft@slab
+%%
+%% ■ この層の命令
+%%   \saikupattern[<キー>]{<幅>}{<高さ>}   文様の板。図・箱・TikZ のノードの中に置ける
+%%       pattern = kiku（菊つなぎ）/ asanoha（麻の葉）/ kagome（籠目）/ nanako（魚子）/ hexagon（亀甲）/
+%%                 square / tri / seigaiha（青海波、raden だけ）
+%%       size = <1単位の大きさ>  x, y = <ずらし>  gap = <溝の幅。kiriko で 0 なら角錐>  glass = <ガラス>（kiriko）
+%%   \saikuinlay[<片の大きさ>]{<文字>}      字の形に素材をはめ込む（大きな太い字に使う）
+%%   \saikudoor{<キー>}                     次の章の扉: pattern=、shape=arc|slant|band|lens、glass=、title=
+%%                                        書かなければ章の番号の順に文様・形・色を替える
+%%   \saikustages{<今の番号>}{<項目>, …}      段階の並び（見出しの eyebrow などに）
+%%   beamer の block・alertblock・exampleblock と定理の環境も look の箱になる
+%%
+%% ■ キー（\saikusetup{ craft = { ... } }。フレームごとに saiku={craft/corner=false} も可）
+%%   corner = true|false   見出しのページの右上の飾り
+%%   mark   = <文字>       表紙の題字。raden では大きな字に貝をはめ込む（kiriko では使わない）
+%%   glass  = ruri|beni|midori|kohaku|murasaki|<RRGGBB>   kiriko のガラスの色。文字と強調の色も合わせる
+%%   light  = <角度>       kiriko の光の向き（度。既定 -126）
+%%   turn   = <0〜1>       raden の貝の色のずれ（見る角度。1 で一回り）
+%%   寸法は単位なしなら \saikuunit 倍
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{saiku-craft}[2026/12/18 v0.1.0 saiku: shared parts of the craft looks]
+\RequirePackage{tabularray}
+\RequirePackage{pgfplots}
+\RequirePackage{luwa-ul}
+\RequirePackage{pdftexcmds}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{calc,positioning,fit,arrows.meta}
+\directlua{dofile(kpse.find_file("saiku-craft.lua","tex") or kpse.find_file("saiku-craft.lua","lua"))}
+%% ---------------------------------------------------------------------------
+%% ivory の色名。look を替えても同じ原稿が組めるように、役割の色に対応させる
+%% （値は役割の色の名前なので、ガラスの色や scheme を替えれば追随する）
+%% ---------------------------------------------------------------------------
+\saikusetup{color={light={
+  slatedark = ink, slatemedium = ink, slatelight = muted, clouddark = muted, cloudmedium = linestrong, cloudlight = line,
+  ivorylight = surface, ivorymedium = panel, ivorydark = chip, raised = panel, paper = panel, paperink = ink, caption = muted,
+  clay = accent, claydeep = accentstrong, kraft = highlight, pencil = highlight, manilla = highlightsoft, oat = highlightsoft,
+  peach = accentsoft, coral = alertsoft, orchid = alertsoft, fig = alert, poppy = alert,
+  sky = info, mineral = info, olive = info, plum = infostrong, heather = infosoft, cactus = infosoft, matcha = infosoft,
+  coverbg = accentsoft, herobg = ink, herofg = surface,
+  horizonsky = ink, horizonblue = accentstrong, horizonpale = accent, horizonglow = accent, horizonlimb = accentsoft, horizonground = ink,
+  appbg = panel, appside = panel, appline = line, appdot = linestrong, appink = ink, appbody = body, appmuted = muted,
+  codeink = ink, termbg = panel, termband = panel, termrule = line, termfg = codefg, termdot = codefg,
+  benchwin = accentsoft, benchrival = chip,
+  figline = linestrong, figbox = panel, chartaxis = linestrong, chartgrid = line,
+  chartorange = accent, chartblue = info, chartgray = linestrong,
+}}}
+\makeatletter
+
+%% ---------------------------------------------------------------------------
+%% 絵を置く
+%% ---------------------------------------------------------------------------
+%% \saikucraft@hex\cs{<xcolor の色>}: 16 進の RGB に
+\newcommand\saikucraft@hex[2]{%
+  \extractcolorspec{#2}\saikucraft@spec
+  \expandafter\convertcolorspec\saikucraft@spec{HTML}#1}
+%% \saikucraft@tou\cs{<寸法>}: 単位の数に（小数2桁）
+\newcommand\saikucraft@tou[2]{%
+  \edef#1{\directlua{tex.sprint(string.format("\@percentchar.2f",\number\dimexpr#2\relax/\number\dimexpr\saikuunit\relax))}}}
+%% \saikucraft@art{<幅>}{<高さ>}{<Lua>}: 単位の数の大きさの絵。同じ絵は1回だけ作り、PDF の中で使い回す
+\newsavebox\saikucraft@box
+\newcommand\saikucraft@art[3]{%
+  \begingroup
+  \saikucraft@hex\saikucraft@surface{surface}%
+  \edef\saikucraft@code{#3}%
+  \edef\saikucraft@key{\number\dimexpr\saikuunit\relax|\saikucraft@surface|#1|#2|\saikucraft@code|\saikucraft@state}%
+  \ifcsname saikucraft@x@\detokenize\expandafter{\saikucraft@key}\endcsname\else
+    \setbox\saikucraft@box\vbox to#2\saikuunit{\offinterlineskip
+      \hbox to#1\saikuunit{\directlua{%
+        local C = saiku.craft local G, R = C.kiriko, C.raden
+        C.setunit(\number\dimexpr\saikuunit\relax) R.black = C.hex("\saikucraft@surface")
+        \saikucraft@state\space \saikucraft@code\space C.flush()}\hss}\vss}%
+    \saveboxresource\saikucraft@box
+    \expandafter\xdef\csname saikucraft@x@\detokenize\expandafter{\saikucraft@key}\endcsname{\the\lastsavedboxresourceindex}%
+  \fi
+  \leavevmode\useboxresource\csname saikucraft@x@\detokenize\expandafter{\saikucraft@key}\endcsname\relax
+  \endgroup}
+\newcommand\saikucraft@state{G.light = math.rad(\saikucraft@light) R.turn = \saikucraft@turn}
+\ExplSyntaxOn
+\tl_new:N \saikucraft@light   \tl_set:Nn \saikucraft@light { -126 }
+\tl_new:N \saikucraft@turn    \tl_set:Nn \saikucraft@turn { 0 }
+\tl_new:N \saikucraft@corner  \tl_set:Nn \saikucraft@corner { true }
+\tl_new:N \saikucraft@mark
+\tl_new:N \saikucraft@glass   \tl_set:Nn \saikucraft@glass { ruri }
+\clist_map_inline:nn { light , turn , corner , mark , glass }
+  { \exp_args:Nc \saiku_register_state:N { saikucraft@#1 } }
+\cs_new_protected:Npn \saikucraft@setglass #1 { }
+%% \saikucraft@check{<種類>}\cs{<違ったときの後始末>}: 文様・形・ガラスの名前の打ち間違いを、使える名前を並べて知らせる
+\regex_const:Nn \c__saikucraft_pattern_regex { \A (kiku|asanoha|nanako|kagome|hexagon|square|tri|seigaiha) \Z }
+\regex_const:Nn \c__saikucraft_shape_regex { \A (arc|slant|band|lens) \Z }
+\regex_const:Nn \c__saikucraft_glass_regex
+  { \A ((suki|kuro|fuka)\:)? (ruri|beni|midori|kohaku|murasaki|[0-9A-Fa-f]{6}) \Z }
+\tl_const:Nn \c__saikucraft_pattern_tl { kiku,~asanoha,~nanako,~kagome,~hexagon,~square,~tri,~seigaiha }
+\tl_const:Nn \c__saikucraft_shape_tl { arc,~slant,~band,~lens }
+\tl_const:Nn \c__saikucraft_glass_tl { ruri,~beni,~midori,~kohaku,~murasaki~or~six~hex~digits }
+\msg_new:nnn { saiku } { craft-value } { Unknown~#1~'#2'.~Use~#3.~This~setting~is~ignored. }
+\cs_generate_variant:Nn \msg_error:nnnnn { nnnee }
+\prg_generate_conditional_variant:Nnn \regex_match:Nn { ce } { F }
+\cs_new_protected:Npn \saikucraft@check #1#2#3
+  {
+    \tl_if_empty:NF #2
+      {
+        \regex_match:ceF { c__saikucraft_#1_regex } {#2}
+          { \msg_error:nnnee { saiku } { craft-value } {#1} {#2} { \tl_use:c { c__saikucraft_#1_tl } } #3 }
+      }
+  }
+\keys_define:nn { saiku }
+  { craft .code:n = \keys_set:nn { saiku / craft } {#1} }
+\keys_define:nn { saiku / craft }
+  {
+    light .tl_set:N = \saikucraft@light ,
+    turn .tl_set:N = \saikucraft@turn ,
+    mark .tl_set:N = \saikucraft@mark ,
+    corner .choices:nn = { true , false } { \tl_set_eq:NN \saikucraft@corner \l_keys_choice_tl } ,
+    corner .default:n = true ,
+    glass .code:n =
+      \tl_set_eq:NN \l_tmpb_tl \saikucraft@glass
+      \tl_set:Nn \saikucraft@glass {#1}
+      \saikucraft@check { glass } \saikucraft@glass { \tl_set_eq:NN \saikucraft@glass \l_tmpb_tl }
+      \exp_args:NV \saikucraft@setglass \saikucraft@glass ,
+  }
+\ExplSyntaxOff
+%% 用紙の大きさ（単位）
+\newcommand\saikucraft@page{\saikucraft@tou\saikucraft@W{\paperwidth}\saikucraft@tou\saikucraft@H{\paperheight}}
+
+%% 章ごとの順番: \saikucraft@cycle\cs{<項目, …>}（章がまだなければ1つ目）
+\ExplSyntaxOn
+\cs_new_protected:Npn \saikucraft@cycle #1#2
+  {
+    \tl_set:Ne #1
+      {
+        \clist_item:en {#2}
+          { 1 + \int_mod:nn { \int_max:nn { \value{section} - 1 } { 0 } } { \clist_count:e {#2} } }
+      }
+  }
+\cs_generate_variant:Nn \clist_item:nn { en }
+\cs_generate_variant:Nn \clist_count:n { e }
+\cs_new_protected:Npn \saikucraft@todim #1#2
+  { \saiku_to_dim:Ne \l_tmpa_dim {#2} \tl_set:Ne #1 { \dim_use:N \l_tmpa_dim } }
+\ExplSyntaxOff
+
+%% ---------------------------------------------------------------------------
+%% 寸法と小さな道具
+%% ---------------------------------------------------------------------------
+\saikusetup{geometry={margin=72, head=48, foot=56, title-gap=40, valign=middle}}
+\newlength\saikugap
+\AtBeginDocument{\setlength\saikugap{24\saikuunit}}
+\newcommand\saikuvgap[1][1]{\par\nointerlineskip\vspace{#1\saikugap}}
+\newcommand\saikutwodigits[1]{\ifnum#1<10 0\fi\number#1}
+\newcommand\saikucaps[2][12]{{\addfontfeatures{LetterSpace=#1}\MakeUppercase{#2}}}
+\newcommand\lead[1]{{\sffamily#1}}
+\newcommand\saikucraft@nohyphen{\hyphenpenalty\@M\exhyphenpenalty\@M}
+%% 題の大きさを行数に合わせる: \saikucraft@fit{<幅>}{<行数の上限>}{<大きさの並び>}{<書体>}{<中身>}
+%%   収まる最初の大きさが \saikucraft@fitsize に入る（<書体> の中では \saikucraft@size）。\saikucraft@fitstart の後に、
+%%   行数の少ない順に何度か書き、\saikucraft@fitend で締める（どれも収まらなければ最後の大きさ）
+\newcount\saikucraft@lines
+\newcommand\saikucraft@countlines[3]{%
+  \setbox\z@\vbox{\hfuzz\maxdimen\hbadness\@M\hsize=#1\relax\linewidth\hsize\parindent\z@\raggedright#2\noindent#3\par
+    \global\saikucraft@lines\prevgraf}}
+\newcommand\saikucraft@fitstart{\let\saikucraft@fitsize\relax}
+\newcommand\saikucraft@fitend{\ifx\saikucraft@fitsize\relax\let\saikucraft@fitsize\saikucraft@lastsize\fi}
+\newcommand\saikucraft@fit[5]{%
+  \@for\saikucraft@size:=#3\do{\let\saikucraft@lastsize\saikucraft@size
+    \ifx\saikucraft@fitsize\relax\saikucraft@countlines{#1}{#4}{#5}%
+      \ifnum\saikucraft@lines>#2 \else
+        \ifdim\saikucraft@wide{#1}{#4}{#5}>\dimexpr#1+1sp\relax\else\let\saikucraft@fitsize\saikucraft@size\fi\fi\fi}}
+%% 組んだ行のうちいちばん長い行の長さ（切れない欧文の語が欄からはみ出すのを見つける）
+\newcommand\saikucraft@wide[3]{\saikucraft@widest}
+\newcommand\saikucraft@widest{\directlua{local b, w = tex.box[0], 0
+  if b then for l in node.traverse_id(node.id("hlist"), b.head) do w = math.max(w, (node.dimensions(l.head))) end end
+  tex.sprint(math.floor(w).."sp")}}
+\newcommand\saikucraft@titlefont{\rmfamily\saikuphrasebreak\saikucraft@nohyphen\expandafter\saikufontsize\expandafter{\saikucraft@size}[1.16]}
+%% 見出しの字: 1行に収まらなければ一段下げる
+\newcommand\saikucraft@titlesize[3]{\saikufontsize{#1}[#3]%
+  \saikucraft@countlines{\linewidth}{\saikuphrasebreak}{\insertframetitle}%
+  \ifnum\saikucraft@lines>\@ne\saikufontsize{#2}[#3]\fi}
+%% 全面の絵（[plain] の枠の中。置き方は saiku-look-ivory.sty の \saikuivory@fullpage と同じ）
+\newcommand\saikucraft@fullpage[1]{%
+  \edef\saikucraft@fulltop{\the\dimexpr\beamer@frametopskip\relax}%
+  \edef\saikucraft@fullbottom{\the\dimexpr\paperheight-\beamer@framebottomskip\relax}%
+  \par\nointerlineskip
+  \hbox{\hskip-\beamer@leftmargin
+    \begin{tikzpicture}
+      \useasboundingbox (0pt,-\saikucraft@fulltop) rectangle (\paperwidth,-\saikucraft@fullbottom);
+      \begin{scope}[every node/.append style={inner sep=0pt, outer sep=0pt}]#1\end{scope}
+    \end{tikzpicture}}}
+
+%% ---------------------------------------------------------------------------
+%% 文様の板と象嵌
+%% ---------------------------------------------------------------------------
+\pgfkeys{/saikucraft/pattern/.is family, /saikucraft/pattern/.cd,
+  pattern/.store in=\saikucraft@pt@unit, size/.store in=\saikucraft@pt@size,
+  x/.store in=\saikucraft@pt@x, y/.store in=\saikucraft@pt@y,
+  gap/.store in=\saikucraft@pt@gap, glass/.store in=\saikucraft@pt@glass}
+\NewDocumentCommand\saikupattern{O{} m m}{%
+  \begingroup
+  \def\saikucraft@pt@unit{asanoha}\def\saikucraft@pt@size{72}\def\saikucraft@pt@x{0}\def\saikucraft@pt@y{0}%
+  \let\saikucraft@pt@gap\@empty\let\saikucraft@pt@glass\@empty
+  \pgfkeys{/saikucraft/pattern/.cd,#1}%
+  \saikucraft@check{pattern}\saikucraft@pt@unit{\def\saikucraft@pt@unit{asanoha}}%
+  \saikucraft@check{glass}\saikucraft@pt@glass{\let\saikucraft@pt@glass\@empty}%
+  \saikucraft@todim\saikucraft@tmp{#2}\saikucraft@tou\saikucraft@w{\saikucraft@tmp}%
+  \saikucraft@todim\saikucraft@tmp{#3}\saikucraft@tou\saikucraft@h{\saikucraft@tmp}%
+  \saikucraft@patternart
+  \endgroup}
+%% \saikuinlay: 字を切り抜きの形にして（PDF の文字の描画モード 7）、その中に素材を敷く
+\newsavebox\saikucraft@inlaybox
+\NewDocumentCommand\saikuinlay{O{} m}{%
+  \begingroup
+  \sbox\saikucraft@inlaybox{#2}%
+  \saikucraft@tou\saikucraft@w{\wd\saikucraft@inlaybox}%
+  \saikucraft@tou\saikucraft@h{\ht\saikucraft@inlaybox+\dp\saikucraft@inlaybox}%
+  \saikucraft@tou\saikucraft@s{\f@size pt}%
+  \edef\saikucraft@s{\if\relax\detokenize{#1}\relax auto\else#1\fi}%
+  \saikucraft@tou\saikucraft@em{\f@size pt}%
+  \leavevmode
+  \hbox to\wd\saikucraft@inlaybox{%
+    %% save と restore は同じ位置で書く（位置の記録がずれて、後の部品が動かないように）
+    \pdfextension save\relax
+    \pdfextension literal page{7 Tr}\rlap{\copy\saikucraft@inlaybox}\pdfextension literal page{0 Tr}%
+    \lower\dp\saikucraft@inlaybox\rlap{\saikucraft@inlayart}%
+    \pdfextension restore\relax\hss}%
+  \endgroup}
+
+%% ---------------------------------------------------------------------------
+%% 見出し
+%% ---------------------------------------------------------------------------
+\saikuNewHeadingDecoration{craft-corner}[behind]{%
+  \ifnum\pdf@strcmp{\saikucraft@corner}{true}=\z@\node[anchor=north east, inner sep=0pt] at (page.north east) {\saikucraft@cornerart};\fi}
+\saikuNewHeadingDecoration{craft-ground}[behind]{%
+  \node[anchor=north west, inner sep=0pt] at (page.north west) {\saikucraft@page\saikucraft@groundart};}
+%% 題字だけのページ: 用紙の上下の中央（上の余白 48 の分だけ下げる）
+\saikuNewHeadingLayout{craft-statement}{align=center, valign=center, height=\paperheight-210\saikuunit, padding={top=114}, eyebrow-gap=30}
+\saikuNewHeadingStyle{craft}{
+  layout = left, eyebrow = {}, decorations = {craft-corner}, padding = {right=72}, max-lines = 1, subtitle-gap = 16, eyebrow-gap = 16,
+  eyebrow-font = \sffamily\saikufontsize{20}[1.2], eyebrow-color = ink,
+  title-font = \rmfamily\saikucraft@titlesize{46}{38}{1.2}, title-color = ink,
+  subtitle-font = \normalfont\saikufontsize{22}[1.45], subtitle-color = body,
+}
+%% ivory の見出しの型の名前でも書けるように（見た目はどれも craft）
+\saikuNewHeadingStyle{ivory}{style=craft}
+\saikuNewHeadingStyle{ivory-sans}{style=craft}
+\saikuNewHeadingStyle{ivory-bar}{style=craft}
+\saikuNewHeadingStyle{ivory-title}{style=craft}
+\saikuNewHeadingStyle{lede}{
+  layout = left, eyebrow = {}, decorations = {craft-corner}, padding = {top=24, right=120}, max-lines = 2,
+  title-font = \rmfamily\saikufontsize{58}[1.24], title-color = ink,
+  subtitle-font = \normalfont\saikufontsize{24}[1.45], subtitle-color = body,
+}
+\saikuNewHeadingStyle{statement}{
+  layout = craft-statement, eyebrow = {}, decorations = {craft-ground}, max-lines = 2,
+  title-font = \rmfamily\saikufontsize{64}[1.2], title-color = doorink,
+  eyebrow-font = \sffamily\saikufontsize{18}[1], eyebrow-color = doorink,
+  subtitle-font = \normalfont\saikufontsize{24}[1.45], subtitle-color = doorink,
+}
+\saikusetup{heading/style=craft}
+
+%% ---------------------------------------------------------------------------
+%% beamer のテンプレート
+%% ---------------------------------------------------------------------------
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=ink}
+\setbeamercolor{alerted text}{fg=alert}
+\beamer@onlytextwidthtrue
+%% ページ番号。文様を敷いた題字のページ（statement）には出さない
+\ExplSyntaxOn
+\cs_new_protected:Npn \saikucraft@unlessground #1
+  {
+    \tl_set:Ne \l_tmpa_tl { \__saiku_heading_item:n { decorations } }
+    \tl_if_in:NnF \l_tmpa_tl { craft-ground } {#1}
+  }
+\ExplSyntaxOff
+\setbeamertemplate{footline}{%
+  \vbox to \saiku@footdim{\vfil
+    \hbox to \paperwidth{\hskip\beamer@leftmargin\hfil
+      \saikucraft@unlessground{{\sffamily\saikufontsize{16}\color{ink}\insertframenumber}}\hskip\beamer@rightmargin}%
+    \vskip 24\saikuunit}}
+%% 箇条書き: 印と番号の左端を本文の左端にそろえる。分数のある行が詰まらないように、行の間は 8 以上あける
+\newcommand\saikucraft@label[1]{\hbox to 26\saikuunit{#1\hss}}
+\AtBeginDocument{\setlength\leftmargini{34\saikuunit}\setlength\leftmarginii{30\saikuunit}\setlength\leftmarginiii{30\saikuunit}\setlength\labelsep{8\saikuunit}}
+\setbeamertemplate{itemize item}{\saikucraft@label{\raisebox{.12ex}{\tikz\fill[accent] (0,0)--(5.5\saikuunit,5.5\saikuunit)--(0,11\saikuunit)--(-5.5\saikuunit,5.5\saikuunit)--cycle;}}}
+\setbeamertemplate{itemize subitem}{\hbox to 22\saikuunit{\raisebox{.45ex}{\color{ink}\rule{11\saikuunit}{1.5\saikuunit}}\hss}}
+\setbeamertemplate{itemize subsubitem}{\hbox to 22\saikuunit{\raisebox{.45ex}{\color{ink}\rule{6\saikuunit}{1.5\saikuunit}}\hss}}
+\setbeamertemplate{enumerate item}{\saikucraft@label{\color{accentstrong}\insertenumlabel}}
+\setbeamertemplate{enumerate subitem}{\hbox to 22\saikuunit{\color{accentstrong}\insertsubenumlabel\hss}}
+%% 参考文献: beamer の紙の絵の代わりに番号
+\setbeamertemplate{bibliography item}[text]
+\setbeamercolor{bibliography item}{fg=accentstrong}
+\setbeamercolor{bibliography entry author}{fg=ink}
+\setbeamercolor{bibliography entry title}{fg=ink}
+\setbeamercolor{bibliography entry location}{fg=body}
+\setbeamercolor{bibliography entry note}{fg=body}
+\setbeamertemplate{itemize/enumerate body begin}{\setlength\itemsep{14\saikuunit}\lineskiplimit 8\saikuunit\lineskip 8\saikuunit}
+\setbeamertemplate{itemize/enumerate subbody begin}{\setlength\itemsep{8\saikuunit}}
+
+%% 段階の並び: 今の項目の下に短い線
+\ExplSyntaxOn
+\int_new:N \l__saikucraft_stage_int
+\NewDocumentCommand \saikustages { m m }
+  {
+    \strut
+    \int_zero:N \l__saikucraft_stage_int
+    \clist_map_inline:nn {#2}
+      {
+        \int_incr:N \l__saikucraft_stage_int
+        \int_compare:nNnF { \l__saikucraft_stage_int } = { 1 } { \hspace { 32 \saikuunit } }
+        \int_compare:nNnTF { \l__saikucraft_stage_int } = {#1}
+          {
+            \hbox_set:Nn \l_tmpa_box { \bfseries ##1 }
+            \hbox_overlap_right:n { \smash { \lower 10\saikuunit \hbox:n { \color{accent} \rule { \box_wd:N \l_tmpa_box } { 3\saikuunit } } } }
+            \box_use_drop:N \l_tmpa_box
+          }
+          { ##1 }
+      }
+  }
+\ExplSyntaxOff
+
+%% 表紙: 左に題（切れ目で折り返し、収まる大きさに下げる）、左下に副題・発表者・日付。絵は look が描く
+\newcommand\saikucraft@titlewd{300\saikuunit}
+\newcommand\saikucraft@titlepage{%
+  \saikucraft@page
+  \saikucraft@fitstart
+  \saikucraft@fit{\saikucraft@titlewd}{1}{118,104}{\saikucraft@titlefont}{\inserttitle}%
+  \saikucraft@fit{\saikucraft@titlewd}{2}{84,72,62,54}{\saikucraft@titlefont}{\inserttitle}%
+  \saikucraft@fit{\saikucraft@titlewd}{3}{54,48,42}{\saikucraft@titlefont}{\inserttitle}%
+  \saikucraft@fitend
+  \saikucraft@titleprep
+  \saikucraft@fullpage{%
+    \node[anchor=north west] at (0,0) {\saikucraft@coverart};
+    \saikucraft@titletext}}
+%% look が表紙の寸法を測るところ（図の中では欧文の幅が 0 になるので、図の外で測る）
+\newcommand\saikucraft@titleprep{}
+\newcommand\saikucraft@titletext{%
+  \node[anchor=west, text=ink, align=flush left, text width=\saikucraft@titlewd, font={\let\saikucraft@size\saikucraft@fitsize\saikucraft@titlefont}]
+    (saiku title) at (\beamer@leftmargin,-.40\paperheight) {\inserttitle};
+  \ifx\insertsubtitle\@empty\else
+    \node[anchor=north west, text=ink, align=flush left, text width=280\saikuunit, font={\rmfamily\saikuphrasebreak\saikufontsize{30}[1.35]}]
+      at ([yshift=-32\saikuunit]saiku title.south west) {\insertsubtitle};\fi
+  \node[anchor=south west, text=ink, align=flush left, text width=260\saikuunit, font={\sffamily\saikufontsize{22}[1.45]}]
+    at (\beamer@leftmargin,-\paperheight+52\saikuunit)
+    {\insertauthor\ifx\insertinstitute\@empty\else\par\insertinstitute\fi\ifx\insertdate\@empty\else\par\insertdate\fi};}
+\defbeamertemplate*{title page}{craft}{\saikucraft@titlepage}
+\defbeamertemplate{title page}{hero}{\saikucraft@titlepage}
+\defbeamertemplate{title page}{talk}{\saikucraft@titlepage}
+
+%% 章の扉
+\pgfkeys{/saikucraft/door/.is family, /saikucraft/door/.cd,
+  pattern/.code={\gdef\saikucraft@dpattern{#1}}, shape/.code={\gdef\saikucraft@dshape{#1}},
+  glass/.code={\gdef\saikucraft@dglass{#1}}, title/.code={\gdef\saikucraft@dtitle{#1}},
+  color/.code={}, title-width/.code={}}                     % ivory の \saikusectionart のキーは読み飛ばす
+\newcommand\saikucraft@doorreset{\global\let\saikucraft@dpattern\@empty\global\let\saikucraft@dshape\@empty
+  \global\let\saikucraft@dglass\@empty\global\let\saikucraft@dtitle\@empty}
+\saikucraft@doorreset
+\newcommand\saikudoor[1]{\pgfkeys{/saikucraft/door/.cd,#1}%
+  \saikucraft@check{pattern}\saikucraft@dpattern{\global\let\saikucraft@dpattern\@empty}%
+  \saikucraft@check{shape}\saikucraft@dshape{\global\let\saikucraft@dshape\@empty}%
+  \saikucraft@check{glass}\saikucraft@dglass{\global\let\saikucraft@dglass\@empty}}
+%% ivory の原稿の \saikusectionart[…]{画像} も書ける（扉の絵は文様が受け持つので、画像は使わない）
+\newcommand\saikusectionart[2][]{\in@{=}{#1}\ifin@\saikudoor{#1}\fi}
+\newcommand\saikucraft@patterns{kiku,asanoha,nanako,kagome}
+\newcommand\saikucraft@shapes{arc,slant,band,lens}
+\setbeamertemplate{section page}{%
+  \saikucraft@page
+  \ifx\saikucraft@dpattern\@empty\saikucraft@cycle\saikucraft@dpat{\saikucraft@patterns}\else\let\saikucraft@dpat\saikucraft@dpattern\fi
+  \ifx\saikucraft@dshape\@empty\saikucraft@cycle\saikucraft@dshp{\saikucraft@shapes}\else\let\saikucraft@dshp\saikucraft@dshape\fi
+  \ifx\saikucraft@dtitle\@empty\def\saikucraft@dtext{\insertsection}\else\let\saikucraft@dtext\saikucraft@dtitle\fi
+  \def\saikucraft@dwd{390\saikuunit}\def\saikucraft@dy{.5\paperheight}\def\saikucraft@dlines{3}%
+  \def\saikucraft@tmp{band}\ifx\saikucraft@dshp\saikucraft@tmp
+    \def\saikucraft@dwd{816\saikuunit}\def\saikucraft@dy{206\saikuunit}\def\saikucraft@dlines{1}\fi
+  \saikucraft@fitstart
+  \saikucraft@fit{\saikucraft@dwd}{1}{66,60,54}{\saikucraft@titlefont}{\saikucraft@dtext}%
+  \saikucraft@fit{\saikucraft@dwd}{\saikucraft@dlines}{60,54,48,42}{\saikucraft@titlefont}{\saikucraft@dtext}%
+  \saikucraft@fitend
+  \saikucraft@fullpage{%
+    \node[anchor=north west] at (0,0) {\saikucraft@doorart};
+    \node[anchor=base west, text=doorink, font={\rmfamily\saikufontsize{40}}]
+      at (\beamer@leftmargin,-112\saikuunit) {\insertsectionnumber};
+    \node[anchor=west, text=doorink, align=flush left, text width=\saikucraft@dwd,
+          font={\let\saikucraft@size\saikucraft@fitsize\saikucraft@titlefont}]
+      at (\beamer@leftmargin,-\saikucraft@dy) {\saikucraft@dtext};}%
+  \saikucraft@doorreset}
+
+%% ---------------------------------------------------------------------------
+%% 箱
+%% ---------------------------------------------------------------------------
+%% 素材の縁: look が \saikucraft@edge（面の上に描く縁）と \saikucraft@slab（コードの板）を決める。
+%% 描くときは箱の外枠の左上が原点で、\saikucraft@w・\saikucraft@h に幅と高さ（単位の数）が入る
+\newcommand\saikucraft@under[1]{%
+  \path let \p1=(frame.south west), \p2=(frame.north east) in
+    \pgfextra{\xdef\saikucraft@bw{\the\dimexpr\x2-\x1\relax}\xdef\saikucraft@bh{\the\dimexpr\y2-\y1\relax}};
+  \saikucraft@tou\saikucraft@w{\saikucraft@bw}\saikucraft@tou\saikucraft@h{\saikucraft@bh}%
+  \begin{scope}[shift={(frame.north west)}, every node/.append style={inner sep=0pt, outer sep=0pt}]#1\end{scope}}
+\tcbset{
+  saiku craft edge/.style = {underlay={\saikucraft@under{\saikucraft@edge{#1}}}},
+  saiku craft edge/.default = plain,                                          % plain | accent | alert
+  %% 板の上では、注釈の色（muted）も板の色に合わせる
+  saiku craft slab/.style = {code={\colorlet{muted}{termtext}}, frame empty, interior empty, title empty, underlay={\saikucraft@under{\saikucraft@slab}}},
+  saiku craft text/.style = {halign=flush left,
+    fonttitle=\normalfont\bfseries\saikufontsize{26}[1.3], coltitle=ink, attach title to upper={\par\vspace{10\saikuunit}},
+    fontupper=\normalfont\saikufontsize{21}[1.55], colupper=body},
+  saiku craft rule/.style = {frame empty, interior empty, boxrule=0pt, arc=0pt, borderline north={1.5\saikuunit}{0pt}{linestrong},
+    left=0pt, right=0pt},
+  meta/.style 2 args = {before upper pre = {\saikumeta{#1}{#2}\par\vspace{14\saikuunit}}},
+  source/.style 2 args = {after upper = {\par\vspace{18\saikuunit}{\sffamily\saikufontsize{18}[1.4]{\color{ink}#1}\par{\color{body}#2}\par}}},
+}
+\saikuNewBox{card}{saiku craft text, boxrule=0pt, arc=0pt, colback=panel, saiku craft edge,
+  left=32\saikuunit, right=32\saikuunit, top=34\saikuunit, bottom=32\saikuunit}
+\saikuNewBox{callout}{saiku craft text, boxrule=0pt, arc=0pt, colback=accentsoft, saiku craft edge=accent,
+  left=32\saikuunit, right=32\saikuunit, top=34\saikuunit, bottom=32\saikuunit}
+\saikuNewBox{tile}{saiku craft text, saiku craft rule, top=20\saikuunit, bottom=4\saikuunit}
+\saikuNewBox[auto counter, number within=framenumber]{step}{saiku craft text, saiku craft rule, top=20\saikuunit, bottom=0pt,
+  before upper pre={{\rmfamily\saikufontsize{44}[1.1]\color{accentstrong}\number\value{tcb@cnt@step}}\par\vspace{8\saikuunit}}}
+\resetcounteronoverlays{tcb@cnt@step}
+\saikuNewBox{aside}{saiku craft text, saiku craft rule, top=16\saikuunit, bottom=4\saikuunit,
+  fonttitle=\normalfont\bfseries\saikufontsize{21}[1.55], attach title to upper={\ }}
+\saikuNewBox{quotebox}{saiku craft text, boxrule=0pt, arc=0pt, colback=panel, saiku craft edge,
+  left=32\saikuunit, right=32\saikuunit, top=32\saikuunit, bottom=30\saikuunit,
+  before upper app={\noindent\llap{“}\ignorespaces}, fontupper=\rmfamily\saikufontsize{26}[1.5], colupper=ink}
+\saikuNewBox{blockquote}{saiku craft text, frame empty, interior empty, boxrule=0pt, arc=0pt,
+  borderline west={3\saikuunit}{0pt}{accent}, left=24\saikuunit, right=0pt, top=4\saikuunit, bottom=4\saikuunit,
+  fontupper=\rmfamily\saikufontsize{26}[1.5], colupper=ink}
+\saikuNewBox{panel}{saiku craft text, boxrule=0pt, arc=0pt, colback=panel, saiku craft edge,
+  left=28\saikuunit, right=28\saikuunit, top=30\saikuunit, bottom=28\saikuunit}
+\saikuNewBox{datacard}{boxrule=0pt, arc=0pt, colback=panel, saiku craft edge,
+  left=28\saikuunit, right=28\saikuunit, top=18\saikuunit, bottom=14\saikuunit, fontupper=\sffamily\saikufontsize{21}[1.4], colupper=ink}
+\saikuNewCodeBox{codeblock}{saiku craft slab, boxrule=0pt, arc=0pt, coltitle=codefg,
+  fonttitle=\ttfamily\saikufontsize{17}[1.2], toptitle=26\saikuunit, bottomtitle=0pt, lefttitle=32\saikuunit,
+  left=32\saikuunit, right=24\saikuunit, top=30\saikuunit, bottom=28\saikuunit,
+  code font=\ttfamily\saikufontsize{18}[1.6], code color=codefg, number color=codefg, highlight=tex}
+\saikuNewCodeBox{terminal}{saiku craft slab, boxrule=0pt, arc=0pt, coltitle=codefg,
+  fonttitle=\ttfamily\saikufontsize{17}[1.2], toptitle=26\saikuunit, bottomtitle=0pt, lefttitle=32\saikuunit,
+  left=32\saikuunit, right=24\saikuunit, top=30\saikuunit, bottom=28\saikuunit,
+  code font=\ttfamily\saikufontsize{18}[1.6], code color=codefg, number color=codefg, highlight=shell}
+\saikuNewBox{window}{saiku craft text, boxrule=0pt, arc=0pt, colback=panel, saiku craft edge,
+  left=24\saikuunit, right=24\saikuunit, top=24\saikuunit, bottom=22\saikuunit}
+\saikuNewBox{bubble}{saiku craft text, boxrule=0pt, arc=0pt, colback=accentsoft, width=.72\linewidth, flush right,
+  left=20\saikuunit, right=20\saikuunit, top=13\saikuunit, bottom=11\saikuunit, before skip=4\saikuunit, after skip=13\saikuunit, colupper=ink}
+\saikuNewBox{reply}{saiku craft text, frame empty, interior empty, boxrule=0pt, arc=0pt, left=0pt, right=0pt,
+  top=2\saikuunit, bottom=2\saikuunit, before skip=6\saikuunit, after skip=6\saikuunit, colupper=ink}
+%% beamer の block と定理
+\tcbset{saiku craft block/.style = {saiku box, saiku craft text, boxrule=0pt, arc=0pt,
+  left=32\saikuunit, right=32\saikuunit, top=30\saikuunit, bottom=30\saikuunit, fontupper=\normalfont\saikufontsize{24}[1.55]}}
+\setbeamerfont{block title}{size=\relax,series=\bfseries}
+\newcommand\saikucraft@block[2]{% #1 beamer の block の名前、#2 箱のキー
+  \setbeamertemplate{#1 begin}{\begin{tcolorbox}[saiku craft block, #2,
+    \ifx\insertblocktitle\@empty\else title={\insertblocktitle}\fi]}%
+  \setbeamertemplate{#1 end}{\end{tcolorbox}}}
+\saikucraft@block{block}{colback=panel, saiku craft edge}
+\saikucraft@block{block example}{colback=accentsoft, saiku craft edge=accent}
+\saikucraft@block{block alerted}{colback=alertsoft, coltitle=alert, saiku craft edge=alert}
+
+%% ---------------------------------------------------------------------------
+%% 行内の部品
+%% ---------------------------------------------------------------------------
+\saikuNewInlineBox{\chip}{boxrule=0pt, arc=0pt, colback=chip, colupper=ink,
+  left=12\saikuunit, right=12\saikuunit, top=5\saikuunit, bottom=5\saikuunit, fontupper=\sffamily\saikufontsize{18}[1.2]}
+\saikuNewInlineBox{\code}{boxrule=0pt, arc=0pt, colback=chip, colupper=ink,
+  left=5\saikuunit, right=5\saikuunit, top=.2em, bottom=.2em, fontupper=\ttfamily\saikufontsize{0.86em}[1.2]}
+\saikuNewInlineBox{\badge}{boxrule=0pt, arc=0pt, colback=accentstrong, colupper=surface,
+  left=9\saikuunit, right=9\saikuunit, top=3\saikuunit, bottom=3\saikuunit, fontupper=\sffamily\bfseries\saikufontsize{15}[1.2]}
+\tcbset{primary/.style={colback=accentstrong, colframe=accentstrong, colupper=surface}}
+\saikuNewInlineBox{\button}{boxrule=1.5\saikuunit, arc=0pt, colback=surface, colframe=accentstrong, colupper=ink,
+  left=24\saikuunit, right=22\saikuunit, top=11\saikuunit, bottom=11\saikuunit, fontupper=\sffamily\saikufontsize{21}[1.2],
+  after upper={\hspace{6\saikuunit}\ensuremath{\rightarrow}}}
+\NewDocumentCommand\marker{O{marker} +m}{\thickHighLightAuto[color=#1]{\bfseries\color{markerink}\kern3\saikuunit #2\kern3\saikuunit}}
+\newcommand\saikumeta[2]{{\sffamily\saikufontsize{18}[1.3]\color{ink}#1\hspace{18\saikuunit}#2}}
+\newcommand\saikupill{\tikz[baseline=-.3ex]{\fill[chip] (-21\saikuunit,-10.5\saikuunit) rectangle (21\saikuunit,10.5\saikuunit);
+  \foreach \x in {-7,0,7} \fill[ink] (\x\saikuunit,0) circle (1.6\saikuunit);}}
+\newcommand\saikucraft@rule[1][line]{\noindent{\color{#1}\rule{\linewidth}{1.5\saikuunit}}\par\nointerlineskip}
+\newcommand\saikurow[2]{\par
+  \ifdim\lastskip=0pt \ifnum\lastnodetype>-1 \vspace{16\saikuunit}\fi\fi
+  \nointerlineskip\saikucraft@rule\vspace{12\saikuunit}\noindent\hbox to\linewidth{{\color{ink}#1}\hfil{\color{body}#2}}\par\vspace{12\saikuunit}}
+\newcommand\prompt[1]{\par\noindent{\color{codeprompt}>}\ {\color{codefg}#1}\par}
+\NewDocumentCommand\saikulabelbar{m o}{\par\saikucraft@rule\vspace{14\saikuunit}%
+  \noindent\hbox to\linewidth{{\sffamily\bfseries\saikufontsize{19}[1.3]\color{ink}\strut#1}\hfil
+    \IfValueT{#2}{{\sffamily\saikufontsize{19}[1.3]\color{body}#2}}}\par\nointerlineskip\vspace{14\saikuunit}\saikucraft@rule}
+\NewDocumentCommand\saikucaption{s m m}{\IfBooleanTF{#1}{\saikucraft@caption{#2}{#3}}{\saikucraft@captionnum{#2}{#3}}}
+\newcommand\saikucraft@caption[2]{\par\ifdim\lastskip>0pt \vskip-\lastskip\fi\nointerlineskip\vskip24\saikuunit\noindent
+  \parbox[t]{.88\linewidth}{\raggedright\normalfont\saikufontsize{20}[1.45]\color{body}{\bfseries\color{ink}#1} #2}\par}
+\newcommand\saikucraft@captionnum[3]{\saikucraft@caption{図 #1\enskip#2}{#3}}
+\newcounter{saikuagenda}
+\NewDocumentCommand\saikuagenda{O{\linewidth} m}{\setcounter{saikuagenda}{0}%
+  \begin{minipage}{#1}%
+    \foreach \saikuitem in {#2}{\stepcounter{saikuagenda}\saikucraft@rule\vspace{17\saikuunit}%
+      \noindent\hbox to\linewidth{\hbox to 64\saikuunit{\rmfamily\saikufontsize{32}[1.2]\color{accentstrong}\number\value{saikuagenda}\hss}%
+        {\rmfamily\saikufontsize{32}[1.2]\saikuitem}\hss}\par\nointerlineskip\vspace{17\saikuunit}}\saikucraft@rule
+  \end{minipage}}
+
+%% ---------------------------------------------------------------------------
+%% 表
+%% ---------------------------------------------------------------------------
+\NewTblrEnviron{saikutable}
+\SetTblrInner[saikutable]{hlines={1.5\saikuunit, line}, vlines={1.5\saikuunit, line}, rowsep=10\saikuunit, colsep=18\saikuunit,
+  cells={font=\sffamily\saikufontsize{20}[1.4], fg=ink, valign=m}, row{1}={bg=panel, font=\sffamily\bfseries\saikufontsize{20}[1.4]}}
+\NewTblrEnviron{saikudata}
+\SetTblrInner[saikudata]{hline{2-Y}={1.5\saikuunit, linestrong}, rowsep=11\saikuunit, colsep=0pt, column{2-Z}={leftsep=24\saikuunit},
+  cells={font=\sffamily\saikufontsize{21}[1.4], fg=ink}, row{1}={cmd=\saikudatahead}}
+\newcommand\saikudatahead[1]{{\bfseries#1}}
+\ExplSyntaxOn
+\DeclareTblrKeys { table/inner }
+  {
+    head .choices:nn = { true , false }
+      {
+        \str_if_eq:VnTF \l_keys_choice_tl { true }
+          { \SetTblrKeys { table/inner } { row{1} = { cmd = \saikudatahead } } }
+          { \SetTblrKeys { table/inner } { row{1} = { cmd = { } } } }
+      } ,
+    head .default:n = true ,
+  }
+%% saikubench: 比較の表。主役の列に面を敷き、勝ったセル（\win）を強い色で塗る
+\NewTblrEnviron{saikubenchtable}
+\SetTblrInner[saikubenchtable]{ colsep=10\saikuunit , rowsep=11\saikuunit , hline{2-Y}={1.5\saikuunit,~line} , width=\linewidth ,
+  cells={font=\sffamily\saikufontsize{21}[1.3],~fg=ink,~valign=m} , row{1}={font=\sffamily\bfseries\saikufontsize{21}[1.25]} ,
+  column{1}={leftsep=0pt} }
+\NewTableCommand \win { \SetCell{bg=accentstrong,~fg=surface,~font=\sffamily\bfseries\saikufontsize{21}[1.3]} }
+\NewTableCommand \rival { \SetCell{bg=chip,~font=\sffamily\bfseries\saikufontsize{21}[1.3]} }
+\keys_define:nn { saiku / bench }
+  {
+    hero .int_set:N = \l__saikucraft_bench_hero_int , hero .initial:n = 2 ,
+    head .fp_set:N  = \l__saikucraft_bench_head_fp  , head .initial:n = .34 ,
+  }
+\seq_new:N \l__saikucraft_bench_seq
+\int_new:N \l__saikucraft_bench_int
+\tl_new:N \l__saikucraft_bench_tl
+\NewDocumentEnvironment { saikubench } { O{} +b }
+  {
+    \group_begin:
+    \keys_set:nn { saiku / bench } {#1}
+    \seq_set_split:Nnn \l__saikucraft_bench_seq { \\ } {#2}
+    \tl_set:Ne \l__saikucraft_bench_tl { \seq_item:Nn \l__saikucraft_bench_seq { 1 } }
+    \exp_args:NnV \regex_count:nnN { \& } \l__saikucraft_bench_tl \l__saikucraft_bench_int
+    \par \noindent
+    \use:e
+      {
+        \exp_not:N \begin { saikubenchtable }
+          { colspec = { Q[l,wd=\fp_to_dim:n { \l__saikucraft_bench_head_fp * \linewidth }] *{\int_use:N \l__saikucraft_bench_int}{X[c]} } ,
+            column{\int_use:N \l__saikucraft_bench_hero_int} = { bg = accentsoft } }
+      }
+    #2
+    \end { saikubenchtable }
+    \par
+    \group_end:
+  } { }
+
+%% ---------------------------------------------------------------------------
+%% 横棒の比較（saikubars）。棒は素材で作り、主役（hero）だけに色が入る
+%%   \begin{saikubars}[width=, bar=, gap=, names=left|above] \saikubar[hero, pattern=]{名前}{値}[表示] \end{saikubars}
+%%   names の既定は幅 560 以上なら left、狭ければ above
+%% ---------------------------------------------------------------------------
+\seq_new:N \g__saikucraft_bars_seq
+\dim_new:N \l__saikucraft_bars_width_dim
+\dim_new:N \l__saikucraft_bars_bar_dim
+\dim_new:N \l__saikucraft_bars_gap_dim
+\dim_new:N \l__saikucraft_bars_len_dim
+\dim_new:N \l__saikucraft_bars_vwd_dim
+\dim_new:N \l__saikucraft_bars_nwd_dim
+\dim_new:N \l__saikucraft_bars_y_dim
+\fp_new:N  \l__saikucraft_bars_max_fp
+\tl_new:N  \l__saikucraft_bars_names_tl
+\tl_new:N  \l__saikucraft_bar_kind_tl
+\tl_new:N  \l__saikucraft_bar_pattern_tl
+\bool_new:N \l__saikucraft_bars_left_bool
+\keys_define:nn { saiku / craft / bars }
+  {
+    width .code:n = \saiku_to_dim:Nn \l__saikucraft_bars_width_dim {#1} ,
+    bar .code:n = \saiku_to_dim:Nn \l__saikucraft_bars_bar_dim {#1} ,
+    gap .code:n = \saiku_to_dim:Nn \l__saikucraft_bars_gap_dim {#1} ,
+    names .tl_set:N = \l__saikucraft_bars_names_tl ,
+    color .code:n = , hero-color .code:n = ,
+  }
+\keys_define:nn { saiku / craft / bar }
+  {
+    hero .code:n = \tl_set:Nn \l__saikucraft_bar_kind_tl { hero } , hero .value_forbidden:n = true ,
+    pattern .tl_set:N = \l__saikucraft_bar_pattern_tl , color .code:n = ,
+  }
+\msg_new:nnn { saiku } { craft-bar-outside }
+  { \token_to_str:N \saikubar \ can~only~be~used~inside~the~saikubars~environment. }
+\NewDocumentCommand \saikubar { O{} m m o } { \msg_error:nn { saiku } { craft-bar-outside } }
+\NewDocumentCommand \saikucraft@bar { O{} m m o }
+  {
+    \group_begin:
+    \tl_set:Nn \l__saikucraft_bar_kind_tl { plain }
+    \tl_clear:N \l__saikucraft_bar_pattern_tl
+    \keys_set:nn { saiku / craft / bar } {#1}
+    \saikucraft@check { pattern } \l__saikucraft_bar_pattern_tl { \tl_clear:N \l__saikucraft_bar_pattern_tl }
+    \seq_gput_right:Ne \g__saikucraft_bars_seq
+      { { \l__saikucraft_bar_kind_tl } { \l__saikucraft_bar_pattern_tl } { \exp_not:n {#2} } { \exp_not:n {#3} }
+        { \IfNoValueTF {#4} { \exp_not:n {#3} } { \exp_not:n {#4} } } }
+    \group_end:
+  }
+\NewDocumentEnvironment { saikubars } { O{} }
+  {
+    \par
+    \dim_set:Nn \l__saikucraft_bars_width_dim { \linewidth }
+    \dim_set:Nn \l__saikucraft_bars_bar_dim { 48 \saikuunit }
+    \dim_set:Nn \l__saikucraft_bars_gap_dim { 24 \saikuunit }
+    \tl_clear:N \l__saikucraft_bars_names_tl
+    \keys_set:nn { saiku / craft / bars } {#1}
+    \seq_gclear:N \g__saikucraft_bars_seq
+    \cs_set_eq:NN \saikubar \saikucraft@bar
+    \cs_set_eq:NN \saikubar \saikucraft@bar
+  }
+  { \__saikucraft_bars_draw: \par }
+\cs_new_protected:Npn \__saikucraft_bars_measure:nnnnn #1#2#3#4#5
+  {
+    \fp_set:Nn \l__saikucraft_bars_max_fp { max ( \l__saikucraft_bars_max_fp , #4 ) }
+    \hbox_set:Nn \l_tmpa_box { \saikucraft@barvalue #5 }
+    \dim_set:Nn \l__saikucraft_bars_vwd_dim { \dim_max:nn { \l__saikucraft_bars_vwd_dim } { \box_wd:N \l_tmpa_box } }
+    \hbox_set:Nn \l_tmpa_box { \saikucraft@barname #3 }
+    \dim_set:Nn \l__saikucraft_bars_nwd_dim { \dim_max:nn { \l__saikucraft_bars_nwd_dim } { \box_wd:N \l_tmpa_box } }
+  }
+\cs_new_protected:Npn \__saikucraft_bars_row:nnnnn #1#2#3#4#5
+  {
+    \dim_set:Nn \l_tmpa_dim { \fp_to_dim:n { (#4) / \l__saikucraft_bars_max_fp * \l__saikucraft_bars_len_dim } }
+    \bool_if:NTF \l__saikucraft_bars_left_bool
+      { \node [ anchor = west , inner~sep = 0pt , text = ink , font = \saikucraft@barname ]
+          at ( 0pt , \dim_eval:n { \l__saikucraft_bars_y_dim - \l__saikucraft_bars_bar_dim / 2 } ) {#3} ; }
+      {
+        \node [ anchor = base~west , inner~sep = 0pt , text = ink , font = \saikucraft@barname ]
+          at ( 0pt , \dim_eval:n { \l__saikucraft_bars_y_dim - 18 \saikuunit } ) {#3} ;
+        \dim_sub:Nn \l__saikucraft_bars_y_dim { 32 \saikuunit }
+      }
+    \saikucraft@tou \saikucraft@w { \l_tmpa_dim }
+    \saikucraft@tou \saikucraft@h { \l__saikucraft_bars_bar_dim }
+    \tl_set:Ne \saikucraft@barpattern {#2}
+    \node [ anchor = north~west , inner~sep = 0pt , outer~sep = 0pt ]
+      at ( \dim_use:N \l__saikucraft_bars_nwd_dim , \dim_use:N \l__saikucraft_bars_y_dim ) { \saikucraft@fillart {#1} } ;
+    \node [ anchor = west , inner~sep = 0pt , text = ink , font = \saikucraft@barvalue ]
+      at ( \dim_eval:n { \l__saikucraft_bars_nwd_dim + \l_tmpa_dim + 18 \saikuunit } ,
+           \dim_eval:n { \l__saikucraft_bars_y_dim - \l__saikucraft_bars_bar_dim / 2 } ) {#5} ;
+    \dim_sub:Nn \l__saikucraft_bars_y_dim { \l__saikucraft_bars_bar_dim + \l__saikucraft_bars_gap_dim }
+  }
+\cs_new_protected:Npn \__saikucraft_bars_draw:
+  {
+    \fp_zero:N \l__saikucraft_bars_max_fp
+    \dim_zero:N \l__saikucraft_bars_vwd_dim
+    \dim_zero:N \l__saikucraft_bars_nwd_dim
+    \seq_map_inline:Nn \g__saikucraft_bars_seq { \__saikucraft_bars_measure:nnnnn ##1 }
+    \str_case:VnF \l__saikucraft_bars_names_tl
+      { { left } { \bool_set_true:N \l__saikucraft_bars_left_bool } { above } { \bool_set_false:N \l__saikucraft_bars_left_bool } }
+      { \bool_set:Nn \l__saikucraft_bars_left_bool { \dim_compare_p:nNn { \l__saikucraft_bars_width_dim } > { 559 \saikuunit } } }
+    \bool_if:NTF \l__saikucraft_bars_left_bool
+      { \dim_add:Nn \l__saikucraft_bars_nwd_dim { 28 \saikuunit } }
+      { \dim_zero:N \l__saikucraft_bars_nwd_dim }
+    \dim_set:Nn \l__saikucraft_bars_len_dim
+      { \l__saikucraft_bars_width_dim - \l__saikucraft_bars_nwd_dim - \l__saikucraft_bars_vwd_dim - 18 \saikuunit }
+    \dim_zero:N \l__saikucraft_bars_y_dim
+    \noindent
+    \tikzpicture
+      \seq_map_inline:Nn \g__saikucraft_bars_seq { \__saikucraft_bars_row:nnnnn ##1 }
+    \endtikzpicture
+  }
+\ExplSyntaxOff
+\newcommand\saikucraft@barname{\sffamily\saikufontsize{24}[1.2]}
+\newcommand\saikucraft@barvalue{\rmfamily\saikufontsize{32}[1.2]}
+
+%% ---------------------------------------------------------------------------
+%% 図とグラフ
+%% ---------------------------------------------------------------------------
+\tikzset{
+  saiku fig box/.style = {draw=linestrong, fill=panel, line width=1.5\saikuunit, minimum width=180\saikuunit, minimum height=76\saikuunit,
+    inner xsep=20\saikuunit, align=center, font=\rmfamily\saikufontsize{26}[1.25], text=ink},
+  saiku fig hero/.style = {saiku fig box, draw=accentstrong, fill=accentstrong, text=surface},
+  saiku fig arrow/.style = {-{Stealth[length=\saikuu{11}, width=\saikuu{10}]}, draw=ink, line width=2\saikuunit},
+  saiku fig label/.style = {font=\sffamily\saikufontsize{20}[1.2], text=ink},
+}
+\pgfplotsset{
+  saiku chart/.style = {scale only axis, clip=false, axis lines*=left, axis line style={linestrong, line width=1.5\saikuunit},
+    ymajorgrids, grid style={line, line width=1\saikuunit}, major tick length=0pt,
+    tick label style={font=\sffamily\saikufontsize{20}[1.2], text=ink, inner sep=0pt,
+      /pgf/number format/assume math mode=true, /pgf/number format/1000 sep={,}, /pgf/number format/min exponent for 1000 sep=4},
+    xticklabel shift=10\saikuunit, yticklabel shift=12\saikuunit, xlabel shift=14\saikuunit, ylabel shift=14\saikuunit,
+    label style={font=\sffamily\saikufontsize{20}[1.2], text=ink, inner sep=0pt},
+    title style={font=\sffamily\bfseries\saikufontsize{24}[1.3], text=ink},
+    every axis plot/.append style={line width=3\saikuunit, line join=round},
+    legend style={draw=none, fill=none, font=\sffamily\saikufontsize{20}}},
+  saiku series/.style = {color=#1, mark=*, mark size=6\saikuunit, mark options={fill=#1, draw=surface, line width=2\saikuunit, solid}},
+}
+\newcommand\saikuendlabel[1]{node[pos=1, anchor=west, xshift=12\saikuunit, inner sep=0pt, font={\sffamily\bfseries\saikufontsize{20}[1.2]}] {#1}}
+
+%% 余白の刻み
+\saikusetup{box={base={saiku skip=\saikugap, icon size=104\saikuunit, icon gap=\saikugap}}}
+\tcbset{saiku grid/.append style={raster column skip=\saikugap, raster row skip=\saikugap, raster before skip=\saikugap, raster after skip=\saikugap}}
+\makeatother
+\endinput

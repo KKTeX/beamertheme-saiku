@@ -18,11 +18,20 @@ rm -rf "$pkg" "$work" "$out/beamertheme-saiku.zip"; mkdir -p "$pkg/images" "$pkg
 cd "$root"
 
 # 1. 読み込むファイル
+#    look=raden と look=kiriko は CTAN にまだ入れない。入れるときは、次の rm の行、2 と 4 の looks を除くところ、
+#    6 の確認を消し、3 に見本（raden-demo・kiriko-demo・craft-body）と examples/images/look-*.jpg を足す
 cp tex/*.sty tex/*.lua "$pkg/"
+rm -f "$pkg"/saiku-craft.* "$pkg"/saiku-look-raden.sty "$pkg"/saiku-look-kiriko.sty
 
 # 2. README・ライセンス・変更履歴
 cp ctan/README.md "$pkg/README.md"
-cp LICENSE.md CHANGELOG.md "$pkg/"
+cp LICENSE.md "$pkg/"
+python3 - CHANGELOG.md "$pkg/CHANGELOG.md" <<'EOF'
+import re, sys
+s = open(sys.argv[1], encoding='utf-8').read()
+s = re.sub(r'<!-- looks:begin -->.*?<!-- looks:end -->\n?', '', s, flags=re.S)
+open(sys.argv[2], 'w', encoding='utf-8').write(re.sub(r'\n{3,}', '\n\n', s))
+EOF
 
 # 3. 説明書の原稿（名前を CTAN 用にし、コメントの中のリポジトリのパスを合わせる）と絵、見本
 docsed=(-e 's#examples/guide-en\.tex#beamertheme-saiku-doc.tex#g' -e 's#examples/guide\.tex#beamertheme-saiku-doc-ja.tex#g'
@@ -52,8 +61,8 @@ cp tools/saiku-pptx.py tools/pptx-layers.mjs "$pkg/tools/"
 python3 - README.md "$pkg/beamertheme-saiku-reference-ja.md" <<'EOF'
 import re, sys
 s = open(sys.argv[1], encoding='utf-8').read()
-s = re.sub(r'<!-- dev:begin -->.*?<!-- dev:end -->\n?', '', s, flags=re.S)
-s = '\n'.join(l for l in s.split('\n') if '<!-- dev -->' not in l)
+s = re.sub(r'<!-- (dev|looks):begin -->.*?<!-- \1:end -->\n?', '', s, flags=re.S)
+s = '\n'.join(l for l in s.split('\n') if '<!-- dev -->' not in l and '<!-- looks -->' not in l)
 s = re.sub(r'\n{3,}', '\n\n', s).rstrip('\n') + '\n'
 title, rest = s.split('\n', 1)
 rest = rest.replace('(README.pdf)', '(beamertheme-saiku-reference-ja.pdf)').replace('(README.tex)', '(beamertheme-saiku-reference-ja.tex)')
@@ -99,6 +108,8 @@ if grep -rIl $'\r' "$pkg"; then echo "FAIL  CRLF line endings (above)"; fail=1; 
 if grep -rIn -e 'codex[ ]exec' -e 'Codex CLI' -e 'dev/codex' -e 'generated[_]images' -e 'research/' \
      -e 'DECISIONS' -e '<!-- dev' -e '/Users/' -e "$HOME" "$pkg"; then
   echo "FAIL  dev-only text in the package (above)"; fail=1; fi
+if find "$pkg" -type f | grep -E 'craft|raden|kiriko'; then echo "FAIL  files of look=raden/kiriko (above)"; fail=1; fi
+if grep -rInE 'raden|kiriko|<!-- looks' "$pkg"; then echo "FAIL  text about look=raden/kiriko (above)"; fail=1; fi
 # 版と日付が README・CHANGELOG・sty でそろっていること
 ver=$(sed -n 's/^- \*\*Version\*\*: //p' "$pkg/README.md"); date=$(sed -n 's/^- \*\*Date\*\*: //p' "$pkg/README.md")
 grep -q "^## $ver — $date" "$pkg/CHANGELOG.md" || { echo "FAIL  CHANGELOG has no entry for $ver — $date"; fail=1; }

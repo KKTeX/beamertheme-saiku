@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+<!-- looks:begin -->
+- Added two looks, `raden` (mother-of-pearl inlay on black lacquer) and
+  `kiriko` (cut glass). Both keep the component names of `ivory`, use only
+  fonts in TeX Live and draw every pattern in Lua without images. New
+  commands: `\saikupattern`, `\saikuinlay` and `\saikudoor`; new key: `craft`.
+  See `examples/raden-demo.tex` and `examples/kiriko-demo.tex`.
+<!-- looks:end -->
+
 - Verified slideshow output in PowerPoint for Mac. Export editable 3D
   Turntable rotations, retain the original mesh behind animated previews
   for vertex deformations, and improve the timing of eased moves and arcs.

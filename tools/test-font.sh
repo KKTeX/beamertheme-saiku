@@ -104,7 +104,7 @@ check_error unknown-key   "\\saikusetup{font/colour=red}" "x"       "Unknown key
 check_error new-twice   "\\saikuNewFontFamily\\foo{ja=HaranoAjiGothic-Light.otf}\\saikuNewFontFamily\\foo{ja=HaranoAjiGothic-Bold.otf}" "x" "Command \\\\foo is already defined"
 check_error new-existing "\\saikuNewFontFamily\\textbf{ja=HaranoAjiGothic-Light.otf}" "x" "Command \\\\textbf is already defined"
 check_error renew-missing "\\saikuRenewFontFamily\\nosuch{ja=HaranoAjiGothic-Light.otf}" "x" "Command \\\\nosuch is not defined"
-check_error reserved     "\\saikuNewFontFamily\\sans{ja=HaranoAjiGothic-Light.otf}" "x" "reserved for font/sans"
+check_error reserved     "\\saikuNewFontFamily\\sans{ja=HaranoAjiGothic-Light.otf}" "x" "role name 'sans'"
 check_error family-body  "" "\\saikuNewFontFamily\\foo{ja=HaranoAjiGothic-Light.otf}x" "only be used in the preamble"
 check_error weight-bare  "\\saikusetup{font/sans={weights={light}}}" "x" "Weight 'light' in 'weights' needs fonts"
 

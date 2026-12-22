@@ -1,0 +1,134 @@
+%% saiku-look-kiriko.sty — 切子（きりこ）の look。白地に、色を被せて削ったガラス
+%%
+%% Copyright (c) 2026 Kosei Kawaguchi (a.k.a. KKTeX)
+%% Released under the MIT License (see LICENSE.md)
+%% saiku v0.1.0 (2026-12-18)
+%%
+%%   \saikusetup{look=kiriko}
+%%   \saikusetup{look=kiriko, craft={glass=beni}}    ガラスの色を替える
+%%
+%% 部品の名前と使い方は saiku-craft.sty と look=ivory のとおり。絵はすべて Lua で計算した図形で、
+%% 画像は使わない。書体は TeX Live にあるもの（Ysabeau・Geist Mono・原ノ味）だけを使う。
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{saiku-look-kiriko}[2026/12/18 v0.1.0 saiku look: cut glass]
+
+\saikuNewColorPalette{kiriko}{
+  light = {
+    ink = 0B1A5C, surface = F2F5FA, accent = 2D57E0, info = 1FA67B, alert = C2183A, highlight = F0A526,
+    muted = ink!72!surface, body = ink!88!black, panel = FCFDFF, line = ink!20!surface, linestrong = ink!42!surface,
+    chip = accent!13!surface,
+    accentstrong = 1A3FC0, accentsoft = accent!13!surface, infostrong = 086049, infosoft = info!14!surface,
+    alertsoft = alert!10!surface, highlightsoft = highlight!24!surface,
+    marker = FFDC8A, markerink = ink, onaccent = FFFFFF, doorink = FFFFFF,
+    codefg = FFFFFF, codekeyword = A9C4FF, codefunction = BFEFDD, codeprompt = A9C4FF, termtext = 9FB6EC,
+  },
+  dark = {
+    ink = EEF3FF, surface = 070C22, body = DDE6FB, panel = 0F1838, accent = 5F8BEE, info = 5CC3A1, alert = FF7C8C,
+    accentstrong = A9C4FF, infostrong = 9FE3CB, chip = accent!24!surface,
+    accentsoft = accent!24!surface, infosoft = info!22!surface, alertsoft = alert!20!surface, highlightsoft = highlight!24!surface,
+    markerink = 0B1A5C,
+  },
+}
+
+\saikusetup{
+  font = {
+    preset = none,
+    sans  = { latin = Ysabeau, latin-options = { Extension=.otf, UprightFont=*-Medium, BoldFont=*-Bold,
+                ItalicFont=*-MediumItalic, BoldItalicFont=*-BoldItalic, Numbers=Lining },
+              ja = HaranoAjiGothic, ja-options = { Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold } },
+    serif = { latin = Ysabeau, latin-options = { Extension=.otf, UprightFont=*-Light, BoldFont=*-SemiBold,
+                ItalicFont=*-LightItalic, BoldItalicFont=*-SemiBoldItalic, Numbers=Lining },
+              ja = HaranoAjiMincho, ja-options = { Extension=.otf, UprightFont=*-Medium, BoldFont=*-Bold } },
+    mono  = { latin = GeistMono, latin-options = { Extension=.otf, UprightFont=*-Regular, BoldFont=*-SemiBold },
+              ja = HaranoAjiGothic, ja-options = { Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold } },
+    text  = sans, math = NewCMMath-Book.otf, size = 24, leading = 1.5,
+  },
+  color = { palette = kiriko },
+}
+\RequirePackage{saiku-craft}
+\makeatletter
+
+%% ---------------------------------------------------------------------------
+%% ガラスの色。文字・地・強調の色を合わせる
+%% ---------------------------------------------------------------------------
+\ExplSyntaxOn
+\prop_const_from_keyval:Nn \c__saikukiriko_tint_prop
+  {
+    ruri     = { ink = 0B1A5C , surface = F2F5FA , accent = 2D57E0 , accentstrong = 1A3FC0 } ,
+    beni     = { ink = 4A0714 , surface = FBF5F4 , accent = D0283C , accentstrong = A5142A } ,
+    midori   = { ink = 04362A , surface = F2F8F5 , accent = 14906A , accentstrong = 08664D } ,
+    kohaku   = { ink = 452204 , surface = FCF8EF , accent = D98A10 , accentstrong = 955106 } ,
+    murasaki = { ink = 2A0F52 , surface = F7F4FC , accent = 7A3FCB , accentstrong = 5C27A4 } ,
+  }
+\prop_const_from_keyval:Nn \c__saikukiriko_dark_prop
+  {
+    ruri     = { surface = 070C22 , panel = 0F1838 , accent = 5F8BEE , accentstrong = A9C4FF } ,
+    beni     = { surface = 1C0509 , panel = 2E0B12 , accent = EE6E7A , accentstrong = FFB9BF } ,
+    midori   = { surface = 04160F , panel = 0A261C , accent = 45BE97 , accentstrong = A5E8D1 } ,
+    kohaku   = { surface = 1A0E02 , panel = 2B1905 , accent = F2B243 , accentstrong = FFDD9C } ,
+    murasaki = { surface = 120722 , panel = 1F0F38 , accent = AC82E6 , accentstrong = DBC6F8 } ,
+  }
+\cs_generate_variant:Nn \prop_get:NnNTF { NeNTF }
+\cs_set_protected:Npn \saikucraft@setglass #1
+  {
+    \prop_get:NeNTF \c__saikukiriko_tint_prop {#1} \l_tmpa_tl
+      {
+        \prop_get:NnN \c__saikukiriko_dark_prop {#1} \l_tmpb_tl
+        \exp_args:Nne \keys_set:nn { saiku / color }
+          { light = { \exp_not:V \l_tmpa_tl } , dark = { \exp_not:V \l_tmpb_tl } }
+      }
+      {
+        \definecolor { saikukirikoglass } { HTML } {#1}
+        \keys_set:nn { saiku / color }
+          {
+            light = { ink = saikukirikoglass!42!black , surface = saikukirikoglass!5!white ,
+                      accent = saikukirikoglass , accentstrong = saikukirikoglass!78!black } ,
+            dark = { surface = saikukirikoglass!14!black , panel = saikukirikoglass!24!black ,
+                     accent = saikukirikoglass!75!white , accentstrong = saikukirikoglass!42!white } ,
+          }
+      }
+  }
+%% 棒グラフの相手と、箱の縁に使う透明なガラス（黒地では藍鼠）
+\cs_new:Npn \saikukiriko@clear
+  { \str_if_eq:VnTF \l__saiku_color_scheme_tl { dark } { kuro: } { suki: } \saikucraft@glass }
+\ExplSyntaxOff
+
+%% ---------------------------------------------------------------------------
+%% 絵
+%% ---------------------------------------------------------------------------
+\newcommand\saikucraft@coverart{\saikucraft@art{\saikucraft@W}{\saikucraft@H}{%
+  C.fill({{0,0},{\saikucraft@W,0},{\saikucraft@W,\saikucraft@H},{0,\saikucraft@H}}, C.hex("\saikucraft@surface"))
+  G.cover(\saikucraft@W, \saikucraft@H, "\saikucraft@glass", "\saikucraft@surface")}}
+%% 扉のガラスは章ごとに替える
+\newcommand\saikucraft@glasses{beni,ruri,midori,kohaku}
+\newcommand\saikucraft@doorart{%
+  \ifx\saikucraft@dglass\@empty\saikucraft@cycle\saikucraft@dgls{\saikucraft@glasses}\else\let\saikucraft@dgls\saikucraft@dglass\fi
+  \saikucraft@art{\saikucraft@W}{\saikucraft@H}{%
+    G.door(\saikucraft@W, \saikucraft@H, "\saikucraft@dgls", "\saikucraft@dpat", "\saikucraft@dshp")}}
+\newcommand\saikucraft@groundart{\saikucraft@art{\saikucraft@W}{\saikucraft@H}{%
+  G.ground(\saikucraft@W, \saikucraft@H, "\saikucraft@glass", "nanako")}}
+\newcommand\saikucraft@cornerart{\saikucraft@art{104}{104}{G.corner(104, "\saikucraft@glass")}}
+\newcommand\saikucraft@patternart{%
+  \ifx\saikucraft@pt@glass\@empty\let\saikucraft@pt@glass\saikucraft@glass\fi
+  \ifx\saikucraft@pt@gap\@empty\def\saikucraft@pt@gap{\saikucraft@pt@size*.09}\fi
+  \saikucraft@art{\saikucraft@w}{\saikucraft@h}{G.pattern(\saikucraft@w, \saikucraft@h, "\saikucraft@pt@glass",
+    "\saikucraft@pt@unit", \saikucraft@pt@size, \saikucraft@pt@x, \saikucraft@pt@y, \saikucraft@pt@gap)}}
+\newcommand\saikucraft@inlayart{%
+  \def\saikucraft@tmp{auto}\ifx\saikucraft@s\saikucraft@tmp\edef\saikucraft@s{\saikucraft@em*.20}\fi
+  \saikucraft@art{\saikucraft@w}{\saikucraft@h}{G.pattern(\saikucraft@w, \saikucraft@h, "fuka:\saikucraft@glass", "asanoha", \saikucraft@s, 0, 0, 0)}}
+%% 横棒: 主役は色ガラス、相手は透明なガラス。文様は亀甲で、棒の高さに2段入る大きさ
+\newcommand\saikucraft@fillart[1]{%
+  \ifx\saikucraft@barpattern\@empty\def\saikucraft@barpattern{hexagon}\fi
+  \def\saikucraft@tmp{hero}\def\saikucraft@kind{#1}%
+  \ifx\saikucraft@kind\saikucraft@tmp\let\saikucraft@bargl\saikucraft@glass\else\edef\saikucraft@bargl{\saikukiriko@clear}\fi
+  \saikucraft@art{\saikucraft@w}{\saikucraft@h}{G.pattern(\saikucraft@w, \saikucraft@h, "\saikucraft@bargl",
+    "\saikucraft@barpattern", \saikucraft@h*.577, 0, 0, \saikucraft@h*.055)}}
+%% 箱の縁とコードの板
+\newcommand\saikucraft@edge[1]{%
+  \edef\saikucraft@rim{\ifnum\pdf@strcmp{#1}{accent}=\z@\saikucraft@glass\else
+    \ifnum\pdf@strcmp{#1}{alert}=\z@ beni\else\saikukiriko@clear\fi\fi}%
+  \node[anchor=north west] at (0,0) {\saikucraft@art{\saikucraft@w}{\saikucraft@h}{G.rim(\saikucraft@w, \saikucraft@h, "\saikucraft@rim", 7)}};}
+\newcommand\saikucraft@slab{%
+  \node[anchor=north west] at (0,0) {\saikucraft@art{\saikucraft@w}{\saikucraft@h}{G.pane(\saikucraft@w, \saikucraft@h, "\saikucraft@glass", 10)}};}
+\makeatother
+\endinput

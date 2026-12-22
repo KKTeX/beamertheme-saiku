@@ -43,6 +43,9 @@ Saiku（細工）は、部品ごとに細部を調整できる beamer テーマ�
 - 書体: 既定の `font/preset=source` は、TeX Live に入っている書体（Source 系と原ノ味）だけを使う。`look=ivory` と `font/preset=texconf2026` は、TeX Live にない次の2つを OS に入れておく。どちらも Google Fonts で配られている（SIL Open Font License）
   - [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans)
   - [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP)
+<!-- looks:begin -->
+- `look=raden` と `look=kiriko` の書体は、どれも TeX Live に入っている
+<!-- looks:end -->
 
 ## 入れ方
 
@@ -50,6 +53,9 @@ Saiku（細工）は、部品ごとに細部を調整できる beamer テーマ�
 
 - その場で組む: `tools/build.sh` が `tex/` を `TEXINPUTS` に足して組む。`bash tools/build.sh --render <文書>.tex` で、`build/` に PDF とページの PNG ができる
 - いつでも使う: `tex/` の中身を個人の texmf に写す（macOS は `~/Library/texmf/tex/lualatex/saiku/`、Linux は `~/texmf/tex/lualatex/saiku/`）
+<!-- looks:begin -->
+- CTAN 版の Saiku に `raden` と `kiriko` を足す: この2つの look は CTAN 版にはまだ入っていない。公開リポジトリ（https://github.com/KKTeX/beamertheme-saiku）の `tex/` にある `saiku-craft.sty`・`saiku-craft.lua`・`saiku-look-raden.sty`・`saiku-look-kiriko.sty` を、原稿と同じフォルダに置く
+<!-- looks:end -->
 
 ## 見本
 
@@ -57,6 +63,8 @@ Saiku（細工）は、部品ごとに細部を調整できる beamer テーマ�
 |---|---|
 | `examples/guide.tex` | Saiku と look=ivory の使い方を、ivory で組んだスライド（34 枚）。書き方のページは、左にコード、右にその組み上がり |
 | `examples/guide-en.tex` | guide の英語版（34 枚。同じページを同じ順に組む。look=ivory に `font={script=latin}`） |
+| `examples/raden-demo.tex` <!-- looks --> | look=raden（螺鈿）の見本（16 枚） |
+| `examples/kiriko-demo.tex` <!-- looks --> | look=kiriko（切子）の見本（16 枚）。raden-demo と同じ本文（`examples/craft-body.tex`）を組む |
 | `examples/animation-demo.tex` | 1 から 5 までの和を図で示す。フェード・プッシュ・ワイプを使う（5 ページ、配布用は 4 ページ） |
 | `examples/motion-demo.tex` | 文字・図・経路・モーフの見本（10 ページ） |
 | `examples/studio-demo.tex` | 線描画、カメラ、分配法則、データ、コード、特殊効果（14 ページ、配布用は 12 ページ） |
@@ -552,6 +560,8 @@ beamer の本文の文字と地のほかは、beamer の色（`frametitle`、`st
 | look | 中身 |
 |---|---|
 | `ivory` | anthropic.com / claude.com の見た目に寄せた非公式の作例。Anthropic とは関係がなく、ロゴやマークは使っていない。書体は公開されている近いものに置き換えた |
+| `raden` <!-- looks --> | 螺鈿。黒漆に、虹色に光る貝の片をはめ込んだ見た目 |
+| `kiriko` <!-- looks --> | 切子。白地に、色を被せて削ったガラスの見た目。ガラスの色を選べ、黒地にもできる |
 
 ### 自分の look を作る
 
@@ -882,6 +892,94 @@ ivory 自身の設定は `\saikusetup{ivory={…}}` に書く。
 
 題はセリフの中太で、和文を文節の切れ目でだけ折り返す。本文は Serif 24（行送り 1.5）で、題の下 24 から。
 
+<!-- looks:begin -->
+## `look=raden` と `look=kiriko` の部品
+
+![螺鈿](examples/images/look-raden.jpg)
+
+![切子](examples/images/look-kiriko.jpg)
+
+`raden`（螺鈿）は黒漆に夜光貝の片をはめ込んだ見た目、`kiriko`（切子）は色を被せて削ったガラスの見た目。絵はすべて Lua で計算した図形で、画像を使わない。拡大しても粗くならない。書体は TeX Live に入っているものだけを使う。
+
+```latex
+\documentclass[aspectratio=169]{beamer}
+\usetheme{saiku}
+\saikusetup{look=raden}      % 螺鈿。look=kiriko で切子
+```
+
+箱・表・グラフ・行の中の部品は、名前も使い方も `ivory` と同じ。本文を変えずに `look=` だけを替えられる。違うのは次のところ。
+
+- `saikuphotopage`・`\saikucoverimage`・`\saikuivorynav`・`\saikuivorybar`・`\saikuivoryeyebrow` と、`\saikusetup{ivory={…}}` はない。使っている原稿は、その部分を外してから替える
+- `\saikusectionart` は書いてもよいが、画像と色は使わない（扉には文様が出る）。キーは `title` だけが効く
+- 見出しのスタイル `ivory`・`ivory-title`・`ivory-sans`・`ivory-bar` は、どれも同じ見た目になる。`lede` と `statement` は使える。`statement` は全面に素材を敷く
+- 表紙の型は1つ（`hero` や `talk` と書いても同じ）
+- `saikubars` の棒は素材で作り、主役（`hero`）だけに色が入る。`color` と `hero-color` は効かない。名前は、幅が 560 以上なら棒の左、狭ければ棒の上に置く（`names=left` か `names=above` で決められる）
+- beamer の `block`・`alertblock`・`exampleblock` と定理の環境も look の箱になる
+
+### 素材の設定（`craft`）
+
+`\saikusetup{craft={…}}` に書く。1枚だけなら、フレームに `saiku={craft/corner=false}` のように書く。
+
+| キー | 意味 | 既定 | look |
+|---|---|---|---|
+| `mark` | 表紙の題字（1〜5 字ほど）。字の形に貝をはめ込む。書かなければ月と波の絵 | なし | `raden` |
+| `turn` | 貝の色のずれ（0〜1）。見る角度を変えたように色が替わる | `0` | `raden` |
+| `glass` | ガラスの色。`ruri`（瑠璃）・`beni`（紅）・`midori`（緑）・`kohaku`（琥珀）・`murasaki`（紫）か、16 進の6桁。文字と強調の色も合う | `ruri` | `kiriko` |
+| `light` | 光の向き（度） | `-126` | `kiriko` |
+| `corner` | 見出しのページの右上の飾りを出すか（`true` / `false`） | `true` | 両方 |
+
+`kiriko` は `\saikusetup{color/scheme=dark}` で黒地になる。`raden` は黒地だけ。
+
+### 章の扉と文様
+
+章の扉は `\begin{frame}[plain]\sectionpage\end{frame}`。文様と形は、章の番号の順に4通りを繰り返す（`kiriko` はガラスの色も替わる）。自分で決めるときは、扉の前に `\saikudoor{…}` を書く。次の扉1枚だけに効く。
+
+| `\saikudoor` のキー | 値 |
+|---|---|
+| `pattern` | 文様の名前（下の表） |
+| `shape` | 文様を置く形。`arc`（右に円弧）・`slant`（斜め）・`band`（下の帯）・`lens`（右に円） |
+| `glass` | ガラスの色（`kiriko` だけ） |
+| `title` | 扉だけの題 |
+
+| 文様の名前 | 模様 |
+|---|---|
+| `kiku` / `asanoha` / `kagome` / `nanako` | 菊つなぎ / 麻の葉 / 籠目 / 魚子（ななこ） |
+| `hexagon` / `square` / `tri` | 亀甲 / 市松 / 三角 |
+| `seigaiha` | 青海波（`raden` だけ。`kiriko` では魚子になる） |
+
+本文にも素材を置ける。
+
+| 書き方 | 中身 |
+|---|---|
+| `\saikupattern[<キー>]{<幅>}{<高さ>}` | 文様の板。図・箱・TikZ のノードの中にも置ける。幅と高さは単位の数か寸法 |
+| `\saikupattern` のキー | `pattern`（既定 `asanoha`）、`size`（1単位の大きさ。既定 `72`）、`x`・`y`（ずらす量）、`gap`（片の間の溝）、`glass`（`kiriko` だけ） |
+| `\saikuinlay[<片の大きさ>]{<字>}` | 字の形に素材をはめ込む。大きな太い字に使う |
+
+```latex
+\saikudoor{pattern=kagome, shape=lens, title={扉だけの題}}
+\section{章の題}
+\begin{frame}[plain]\sectionpage\end{frame}
+
+\begin{frame}{文様を置く}
+  \saikupattern[pattern=hexagon, size=60]{400}{200}\par
+  {\rmfamily\saikufontsize{120}\saikuinlay{貝}}
+\end{frame}
+```
+
+### 2つの look の書体
+
+| look | 見出し | 本文 | コード |
+|---|---|---|---|
+| `raden` | Playfair Display、原ノ味明朝 | Chivo、原ノ味ゴシック | Geist Mono |
+| `kiriko` | Ysabeau、原ノ味明朝 | Ysabeau、原ノ味ゴシック | Geist Mono |
+
+数式は New Computer Modern Math（Book）。TeX Live を一部だけ入れている環境では、次の書体のパッケージを足す。
+
+```sh
+tlmgr install chivo geist-font haranoaji newcomputermodern playfair ysabeau
+```
+<!-- looks:end -->
+
 ## スライドの作法と検査
 
 見本は次の作法で組む（`examples/guide.tex` の冒頭にも書いた）。
@@ -985,9 +1083,12 @@ geometry・font・color は寸法・書体・文字サイズ・色の値だけ�
 | `tex/saiku-code.sty`、`saiku-code.lua` | コードの枠（KKluaverb） |
 | `tex/saiku-phrase.lua` | 和文を文節の切れ目でだけ折り返す |
 | `tex/saiku-look-ivory.sty` | look=ivory |
+| `tex/saiku-look-raden.sty`、`saiku-look-kiriko.sty` <!-- looks --> | look=raden と look=kiriko |
+| `tex/saiku-craft.sty`、`saiku-craft.lua` <!-- looks --> | 2つの look の共通部分（箱・表・グラフ）と、文様を描く Lua |
 | `examples/guide.tex` | Saiku と look=ivory の使い方のスライド |
 | `examples/guide-en.tex` | guide の英語版（`font={script=latin}`） |
 | `examples/images/` | 見本の絵（画像生成で描いたもの） |
+| `examples/raden-demo.tex`、`kiriko-demo.tex`、`craft-body.tex` <!-- looks --> | look=raden と look=kiriko の見本。紹介の画像 `examples/images/look-*.jpg` は、この見本のページを並べたもの |
 | `examples/geometry-demo.tex` | 補助線つきの見本 |
 | `examples/font-demo.tex`、`font-demo-texconf.tex` | 同じ本文（`font-demo-body.tex`）をプリセットだけ替えて組む見本 |
 | `examples/font-commands-demo.tex` | 自分で書体の命令を作る見本（ウェイトの段、見出し書体、斜体の差し替え、OpenType の機能） |

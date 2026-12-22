@@ -1,0 +1,55 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+gap: 11.3811pt
+textwidth: 386.95746pt
+surface: rgb 0.03137,0.03137,0.04315
+ink: rgb 0.92549,0.91765,0.90196
+accent: rgb 0.3098,0.76863,0.7451
+clay: rgb 0.3098,0.76863,0.7451
+============================================================
+TEST 1: short title
+============================================================
+mark: size 318, baseline 392, title 392
+[1
+]
+============================================================
+============================================================
+TEST 2: long title, latin mark
+============================================================
+mark: size 282.6, baseline 303.74, title 392
+[2
+]
+============================================================
+[3
+] [4
+KKLAYOUT 4 14257972 29834876 16782118 2237616 2237616 1740368 1243120
+] [5
+KKLAYOUT 5 14148379 29834876 16782118 2237616 2237616 1740368 1243120
+]
+============================================================
+TEST 3: unknown names
+============================================================
+! Package saiku Error: Unknown pattern 'foo'. Use kiku, asanoha, nanako, kagome, hexagon, square, tri, seigaiha. This setting is ignored.
+Type <return> to continue.
+ ...                                              
+l. ...... shape=bar}\saikusetup{craft={glass=baz}}}
+LaTeX does not know anything more about this error, sorry.
+Try typing <return> to proceed.
+If that doesn't work, type X <return> to quit.
+! Package saiku Error: Unknown shape 'bar'. Use arc, slant, band, lens. This setting is ignored.
+Type <return> to continue.
+ ...                                              
+l. ...... shape=bar}\saikusetup{craft={glass=baz}}}
+LaTeX does not know anything more about this error, sorry.
+Try typing <return> to proceed.
+If that doesn't work, type X <return> to quit.
+! Package saiku Error: Unknown glass 'baz'. Use ruri, beni, midori, kohaku, murasaki or six hex digits. This setting is ignored.
+Type <return> to continue.
+ ...                                              
+l. ...... shape=bar}\saikusetup{craft={glass=baz}}}
+LaTeX does not know anything more about this error, sorry.
+Try typing <return> to proceed.
+If that doesn't work, type X <return> to quit.
+============================================================
+***************
+Compilation 1 of test file completed with exit status 1
