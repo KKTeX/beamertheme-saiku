@@ -1,0 +1,16 @@
+-- jfm-saikuivory.lua — look=ivory の和文の字間（LuaTeX-ja の JFM。Noto Sans JP 用）
+--
+-- Copyright (c) 2026 Kosei Kawaguchi (a.k.a. KKTeX)
+-- Released under the MIT License (see LICENSE.md)
+-- saiku v0.1.0 (2026-12-18)
+--
+-- 仮名・約物・漢字の左右の余白を、字形の幅から決まる量まで詰める（全角の枠に置かない）。
+-- 使い方（fontspec / luatexja-fontspec）:
+--   YokoFeatures={JFM=saikuivory/{regular}}         本文。字の左右の余白を .08 em までにする
+--   YokoFeatures={JFM=saikuivory/{medium,heading}}  見出し。.06 em まで詰め、行の深さを 0 にする
+--   { } の中の太さは light・demilight・regular・medium・bold（測った書体に合わせる）
+-- 和文どうし・和欧の間はこの表の値を使うので、\ltjsetparameter{kanjiskip=\maxdimen,xkanjiskip=\maxdimen}
+-- と書く（look=ivory は書いてある）。
+--
+-- BOUNDS は {字送り, 左の余白, 右の余白, "その組の字"}（1/100 em）。dev/ivory-jfm/make.lua で作った。
+

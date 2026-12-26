@@ -6,20 +6,156 @@ surface: rgb 0.9804,0.97647,0.96078
 ink: rgb 0.07843,0.07843,0.07451
 accent: rgb 0.85098,0.46667,0.34119
 clay: rgb 0.85098,0.46667,0.34119
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/m/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/m/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/m/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/abs-regular/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/abs-regular/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/abs-regular/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/abs-regular/n' will be
+(Font)              scaled to size 7.7392pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/abs-regular/n' will be
+(Font)              scaled to size 7.7392pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/abs-regular/n' will be
+(Font)              scaled to size 7.7392pt on input line ....
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/title-heading/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/title-heading/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/title-heading/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
+(jfm-saikuivory.lua)
 Package fontspec Info: 
-(fontspec)             Font family 'Heuristica(1)' created for font 'Heuristica' with options [Ligatures=TeX,Extension = .otf,UprightFont = *-Regular,BoldFont = *-Bold,ItalicFont = *-Italic,BoldItalicFont = *-BoldItalic,FontFace={mb}{n}{Font=*-Regular},LetterSpace=-1].
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Light scale = .96.
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/title-heading/n' will be
+(Font)              scaled to size 10.92593pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/title-heading/n' will be
+(Font)              scaled to size 10.92593pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/title-heading/n' will be
+(Font)              scaled to size 10.92593pt on input line ....
+Package fontspec Info: 
+(fontspec)             NotoSansJP-DemiLight scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Light scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Light scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-DemiLight scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-DemiLight scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Light scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Light scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-DemiLight scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-DemiLight scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Medium scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Bold scale = .96.
+Package fontspec Info: 
+(fontspec)             Font family 'NotoSansJP(3)' created for font 'NotoSansJP' with options [Ligatures=TeX,Extension=.otf,Scale=.96,RawFeature={-locl},UprightFont=NotoSansJP-Regular,BoldFont=NotoSansJP-Bold,BoldFeatures={},ItalicFont=NotoSansJP-Regular,ItalicFeatures={FakeSlant=.18},BoldItalicFont=NotoSansJP-Bold,BoldItalicFeatures={,FakeSlant=.18},FontFace={l}{it}{Font=NotoSansJP-Light,FakeSlant=.18},FontFace={sl}{it}{Font=NotoSansJP-DemiLight,FakeSlant=.18},FontFace={abs-regular}{it}{Font=NotoSansJP-Regular,FakeSlant=.18},FontFace={mb}{it}{Font=NotoSansJP-Medium,FakeSlant=.18},FontFace={abs-bold}{it}{Font=NotoSansJP-Bold,FakeSlant=.18},FontFace={l}{n}{Font=NotoSansJP-Light,Scale=.96},FontFace={sl}{n}{Font=NotoSansJP-DemiLight,Scale=.96},FontFace={abs-regular}{n}{Font=NotoSansJP-Regular,Scale=.96},FontFace={mb}{n}{Font=NotoSansJP-Medium,Scale=.96},FontFace={abs-bold}{n}{Font=NotoSansJP-Bold,Scale=.96},FontFace={ub}{n}{Font=NotoSansJP-Bold,Scale=.96},FontFace={light-heading}{n}{Font=NotoSansJP-Light,Scale=.96},FontFace={demilight-heading}{n}{Font=NotoSansJP-DemiLight,Scale=.96},FontFace={regular-heading}{n}{Font=NotoSansJP-Regular,Scale=.96},FontFace={medium-heading}{n}{Font=NotoSansJP-Medium,Scale=.96},FontFace={bold-heading}{n}{Font=NotoSansJP-Bold,Scale=.96},FontFace={title-heading}{n}{Font=NotoSansJP-Medium,Scale=.96},FontFace={lead-heading}{n}{Font=NotoSansJP-Bold,Scale=.96},FontFace={lead}{n}{Font=NotoSansJP-Bold,Scale=.96},FontFace={label}{n}{Font=NotoSansJP-Medium,Scale=.96},LetterSpace=-1].
 (fontspec)              
 (fontspec)              This font family consists of the following NFSS series/shapes:
 (fontspec)              
-(fontspec)             - (mb/n) with NFSS spec.: <->"[Heuristica-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;"
-(fontspec)             -  (mb/sc) with NFSS spec.: <->"[Heuristica-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;+smcp;"
-(fontspec)             - 'normal' (m/n) with NFSS spec.: <->"[Heuristica-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;"
-(fontspec)             - 'small caps'  (m/sc) with NFSS spec.: <->"[Heuristica-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;+smcp;"
-(fontspec)             - 'bold' (b/n) with NFSS spec.: <->"[Heuristica-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;"
-(fontspec)             - 'italic' (m/it) with NFSS spec.: <->"[Heuristica-Italic.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;"
-(fontspec)             - 'bold italic' (b/it) with NFSS spec.: <->"[Heuristica-BoldItalic.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;"
+(fontspec)             - (l/it) with NFSS spec.: <->s*[.96]"[NotoSansJP-Light.otf]:mode=node;script=latn;language=dflt;letterspace=-1;slant=.18;+tlig;-locl;"
+(fontspec)             - (sl/it) with NFSS spec.: <->s*[.96]"[NotoSansJP-DemiLight.otf]:mode=node;script=latn;language=dflt;letterspace=-1;slant=.18;+tlig;-locl;"
+(fontspec)             - (abs-regular/it) with NFSS spec.: <->s*[.96]"[NotoSansJP-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;slant=.18;+tlig;-locl;"
+(fontspec)             - (mb/it) with NFSS spec.: <->s*[.96]"[NotoSansJP-Medium.otf]:mode=node;script=latn;language=dflt;letterspace=-1;slant=.18;+tlig;-locl;"
+(fontspec)             - (abs-bold/it) with NFSS spec.: <->s*[.96]"[NotoSansJP-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;slant=.18;+tlig;-locl;"
+(fontspec)             - (l/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Light.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (sl/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-DemiLight.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (abs-regular/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (mb/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Medium.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (abs-bold/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (ub/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (light-heading/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Light.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (demilight-heading/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-DemiLight.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (regular-heading/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (medium-heading/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Medium.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (bold-heading/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (title-heading/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Medium.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (lead-heading/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (lead/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - (label/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Medium.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - 'normal' (m/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - 'bold' (b/n) with NFSS spec.: <->s*[.96]"[NotoSansJP-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;+tlig;-locl;"
+(fontspec)             - 'italic' (m/it) with NFSS spec.: <->s*[.96]"[NotoSansJP-Regular.otf]:mode=node;script=latn;language=dflt;letterspace=-1;slant=.18;+tlig;-locl;"
+(fontspec)             - 'bold italic' (b/it) with NFSS spec.: <->s*[.96]"[NotoSansJP-Bold.otf]:mode=node;script=latn;language=dflt;letterspace=-1;slant=.18;+tlig;-locl;"
+LaTeX Font Info:    Font shape `TU/NotoSansJP(3)/title-heading/n' will be
+(Font)              scaled to size 15.73334pt on input line ....
 Inserting `luaotfload.letterspace' in `pre_linebreak_filter'.
 Inserting `luaotfload.letterspace' in `hpack_filter'.
+LaTeX Font Info:    Font shape `TU/NotoSansJP(3)/title-heading/n' will be
+(Font)              scaled to size 20.03087pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/title-heading/n' will be
+(Font)              scaled to size 20.03087pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/title-heading/n' will be
+(Font)              scaled to size 20.03087pt on input line ....
 Removing  `luaotfload.letterspace' from `pre_linebreak_filter'.
 Removing  `ltj.main' from `pre_linebreak_filter'.
 Removing  `saiku.phrase' from `pre_linebreak_filter'.
@@ -35,15 +171,82 @@ Inserting `luaotfload.letterspace' in `hpack_filter'.
 Inserting `ltj.main' in `hpack_filter'.
 Inserting `luaotfload.harf.finalize_hlist' in `hpack_filter'.
 Inserting `ltj.create_dir_whatsit' in `hpack_filter'.
-Inserting `add underlines to list' in `hpack_filter'. [1
-KKLAYOUT 1 13944820 29834876 16782118 2237616 2237616 1740368 1243120
-] [2
-KKLAYOUT 2 14255228 29834876 16782118 2237616 2237616 1740368 1243120
+Inserting `add underlines to list' in `hpack_filter'.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/m/n' will be
+(Font)              scaled to size 9.10493pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/m/n' will be
+(Font)              scaled to size 9.10493pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/m/n' will be
+(Font)              scaled to size 9.10493pt on input line ....
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/b/n' will be
+(Font)              scaled to size 9.10493pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/b/n' will be
+(Font)              scaled to size 9.10493pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/b/n' will be
+(Font)              scaled to size 9.10493pt on input line ....
+(jfm-saikuivory.lua)
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/b/n' will be
+(Font)              scaled to size 12.29167pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/b/n' will be
+(Font)              scaled to size 12.29167pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/b/n' will be
+(Font)              scaled to size 12.29167pt on input line ....
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/m/n' will be
+(Font)              scaled to size 3.84003pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/m/n' will be
+(Font)              scaled to size 3.84003pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/m/n' will be
+(Font)              scaled to size 3.84003pt on input line ....
+[1
+KKLAYOUT 1 13919870 29834876 16782118 2237616 2237616 1740368 1243120
 ]
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(2)/m/n' will be
+(Font)              scaled to size 10.92593pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(2)/m/n' will be
+(Font)              scaled to size 10.92593pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(2)/m/n' will be
+(Font)              scaled to size 7.28395pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(2)/m/n' will be
+(Font)              scaled to size 7.28395pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(2)/m/n' will be
+(Font)              scaled to size 8.19444pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(2)/m/n' will be
+(Font)              scaled to size 8.19444pt on input line ....
+LaTeX Font Info:    Font shape `TU/NotoSansJP(0)/b/n' will be
+(Font)              scaled to size 10.92593pt on input line ....
+LaTeX Font Info:    Font shape `JT3/NotoSansJP(1)/b/n' will be
+(Font)              scaled to size 10.92593pt on input line ....
+LaTeX Font Info:    Font shape `JY3/NotoSansJP(1)/b/n' will be
+(Font)              scaled to size 10.92593pt on input line ....
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+[2
+KKLAYOUT 2 14225740 29834876 16782118 2237616 2237616 1740368 1243120
+]
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
 surface: rgb 0.07843,0.07843,0.07451
 ink: rgb 0.9804,0.97647,0.96078
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
+Package fontspec Info: 
+(fontspec)             NotoSansJP-Regular scale = .96.
 [3
-KKLAYOUT 3 14259330 29834876 16782118 2237616 2237616 1740368 1243120
+KKLAYOUT 3 14225740 29834876 16782118 2237616 2237616 1740368 1243120
 ]
 ***************
 Compilation 1 of test file completed with exit status 0

@@ -147,8 +147,16 @@ local function process(head)
 end
 
 function M.filter(head, groupcode)
-  for n in node.traverse_id(GLYPH, head) do
-    if node.has_attribute(n, attr) then return process(head) end
+  -- 字間を詰めた和文（look=ivory）では、段落の字がすべて箱に入っていることがあるので、箱の中の字も見る
+  for n in node.traverse(head) do
+    if n.id == GLYPH then
+      if node.has_attribute(n, attr) then return process(head) end
+    elseif n.id == HLIST then
+      for m in node.traverse_id(GLYPH, n.head) do
+        if node.has_attribute(m, attr) then return process(head) end
+        break
+      end
+    end
   end
   return head
 end

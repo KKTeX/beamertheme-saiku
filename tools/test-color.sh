@@ -95,7 +95,7 @@ check_error scheme         "\\saikusetup{color/scheme=gray}"                "Key
 
 echo "== 5. strong text colors on the ground (each palette, light and dark)"
 # 字の役 accentstrong / infostrong が地（surface）と淡い面の上で読めるか（WCAG のコントラスト比）。
-# 下限は本文の字の 4.5（面の上は 3）。saikuookmaker の accentstrong は原型の値（4.4）なので除く
+# 下限は本文の字の 4.5（面の上は 3）。kkbookmaker の accentstrong は原型の値（4.4）なので除く
 cat > "$tmp/color-strong.tex" <<'TEX'
 \documentclass{beamer}
 \usepackage{saiku}
@@ -112,8 +112,8 @@ cat > "$tmp/color-strong.tex" <<'TEX'
 \saikusetup{color/scheme=dark}\saikutestcolors{default/dark}
 \saikusetup{color={palette=texconf2026, scheme=light}}\saikutestcolors{texconf2026/light}
 \saikusetup{color/scheme=dark}\saikutestcolors{texconf2026/dark}
-\saikusetup{color={palette=saikuookmaker, scheme=light}}\saikutestcolors{saikuookmaker/light}
-\saikusetup{color/scheme=dark}\saikutestcolors{saikuookmaker/dark}
+\saikusetup{color={palette=kkbookmaker, scheme=light}}\saikutestcolors{kkbookmaker/light}
+\saikusetup{color/scheme=dark}\saikutestcolors{kkbookmaker/dark}
 \begin{frame}x\end{frame}
 \end{document}
 TEX
@@ -133,7 +133,7 @@ def ratio(a, b):
     return (la + 0.05) / (lb + 0.05)
 for scheme in sorted({s for s, _ in col}):
     pairs = [("infostrong", "surface", 4.5), ("infostrong", "infosoft", 3)]
-    if not scheme.startswith("saikuookmaker"):
+    if not scheme.startswith("kkbookmaker"):
         pairs += [("accentstrong", "surface", 4.5), ("accentstrong", "accentsoft", 3)]
     for fg, bg, need in pairs:
         r = ratio(col[(scheme, fg)], col[(scheme, bg)])

@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- `look=ivory` has a new typeface for Japanese decks: Noto Sans JP for
+  everything but code and mathematics, including Latin letters and digits, so
+  numbers have the same weight as the words around them. Kana are set tighter
+  with a spacing table made from the glyph shapes (`jfm-saikuivory.lua`).
+  English decks (`font={script=latin}`) are unchanged. To keep the former serif
+  text, write
+  `font={serif={latin=Heuristica, ja=HaranoAjiMincho}}` after `look=ivory`.
+
+- Weights in Japanese `ivory` decks can be chosen. `ivory={weight=regular}`
+  (the default) sets text in Regular, headings and labels in Medium and
+  emphasis in Bold; `ivory={weight=light}` is a lighter setting. Each part can
+  be set by itself, e.g. `ivory={weight={light, title=medium}}`, for the whole
+  deck or for one slide with `saiku={ivory/weight=light}`. New command
+  `\saikutextweight{light}{...}` changes a few words, and `\saikuweight` now
+  gives the named weight whatever weight the body text has.
+
+- `ivory`: the benchmark table `saikubench` no longer frames the second column
+  unless `hero=<column>` is given. The fill of `\win` and `\rival` now sits
+  midway between the lines around it.
+
+- New key `font/by-script` lets a look choose fonts for Japanese and for
+  Latin decks. Fonts that the user has set are kept when `script` changes.
+
+- Fixed line breaks inside a phrase when every character of a paragraph is
+  set by a tight Japanese font metric, and an error when only the font name
+  of a role with `weights` was replaced by a file name.
+
+- The color palette `kkbookmaker` had the wrong name `saikuookmaker` in 0.1.0.
+  The wrong name still works.
+
 <!-- looks:begin -->
 - Added two looks, `raden` (mother-of-pearl inlay on black lacquer) and
   `kiriko` (cut glass). Both keep the component names of `ivory`, use only

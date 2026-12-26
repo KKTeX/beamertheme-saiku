@@ -56,7 +56,7 @@ Saiku（細工）は、部品ごとに細部を調整できる beamer テーマ�
     script = ja,                         % ja / latin（欧文が主のスライド）
   },
   color = {
-    palette = texconf2026,               % default / texconf2026 / saikuookmaker / 自分の配色
+    palette = texconf2026,               % default / texconf2026 / kkbookmaker / 自分の配色
     scheme  = light,                     % light / dark
     accent  = 2CA3A0,                    % 役割の色を変える（16 進か xcolor の式）
   },
@@ -393,12 +393,13 @@ node tools/animation-gallery.mjs                      # build/animation-gallery.
 \toprule
 \textbf{キー} & \textbf{中身} \\ \midrule\endhead
 \bottomrule\endfoot
-\code{serif} / \code{sans} / \code{mono} & \code{\{latin=\allowbreak{}<欧文>,\allowbreak{} latin-options=\allowbreak{}\{...\},\allowbreak{} ja=\allowbreak{}<和文>,\allowbreak{} ja-options=\allowbreak{}\{...\},\allowbreak{} weights=\allowbreak{}\{...\},\allowbreak{} command=\allowbreak{}<\textbackslash{}命令>,\allowbreak{} text-command=\allowbreak{}<\textbackslash{}命令>\}}。書いた項目だけ置き換わる（\code{ja} だけ変える、など）。フォント名だけを変えると、前のフォント用の \code{-options} は捨てる \\
+\code{serif} / \code{sans} / \code{mono} & \code{\{latin=\allowbreak{}<欧文>,\allowbreak{} latin-options=\allowbreak{}\{...\},\allowbreak{} ja=\allowbreak{}<和文>,\allowbreak{} ja-options=\allowbreak{}\{...\},\allowbreak{} weights=\allowbreak{}\{...\},\allowbreak{} command=\allowbreak{}<\textbackslash{}命令>,\allowbreak{} text-command=\allowbreak{}<\textbackslash{}命令>\}}。書いた項目だけ置き換わる（\code{ja} だけ変える、など）。フォント名だけを変えると、前のフォント用の \code{-options}（\code{weights} の中のものも）は捨てる \\
 \code{family} & \code{\{<名前>=\allowbreak{}\{latin=\allowbreak{}...,\allowbreak{} ja=\allowbreak{}...\},\allowbreak{} ...\}}。任意の名前の役割を作る \\
 \code{text} & 本文の役割。\code{sans}（既定）/ \code{serif}。和文も同じ側（ゴシック / 明朝）に揃う \\
 \code{math} & 数式フォント（unicode-math の \code{\textbackslash{}setmathfont}）。書いたその場で読み込む。\code{none} で beamer 既定の数式のまま \\
 \code{math-options} & \code{\textbackslash{}setmathfont} へのオプション \\
-\code{ja-scale} & 和文の大きさ（欧文に対する倍率）。既定 1 \\
+\code{ja-scale} & 和文の大きさ（欧文に対する倍率）。既定 1。\code{ja-options} に \code{Scale} を書いた書体（ivory の和文）には効かない \\
+\code{by-script} & \code{\{ja=\allowbreak{}\{...\},\allowbreak{} latin=\allowbreak{}\{...\}\}}。\code{script} の値ごとに書体の組を決めておく（自分の look を作るとき用）。中身は \code{font} のキー。\code{script} を替えると入れ替わり、利用者が書き直した書体は残る \\
 \code{preset} & 書体の一揃え。serif / sans / mono・\code{text}・既定の数式を入れ替える。\code{family} や \code{\textbackslash{}saikuNewFontFamily} で足した役割は残る \\
 \end{longtable}}
 
@@ -418,7 +419,7 @@ node tools/animation-gallery.mjs                      # build/animation-gallery.
 \Needspace{7\baselineskip}
 \subsection{自分で書体の命令を作る}
 
-saikuookmaker の fontset と同じく、欧文と和文を組にした切り替え命令やウェイトの段を作れる。
+kkbookmaker の fontset と同じく、欧文と和文を組にした切り替え命令やウェイトの段を作れる。
 
 \begin{Code}
 % 欧文と和文を組にした切り替え命令。\saikufamily{gothic} でも同じ
@@ -442,11 +443,12 @@ saikuookmaker の fontset と同じく、欧文と和文を組にした切り替
 \bottomrule\endfoot
 \code{\textbackslash{}saikuNewFontFamily\{\textbackslash{}命令\}\{<中身>\}} & 切り替え命令を作る（定義済みならエラー）。中身は役割と同じキー。役割名は命令名（\code{\textbackslash{}gothic} なら \code{gothic}） \\
 \code{\textbackslash{}saikuRenewFontFamily\{\textbackslash{}命令\}\{<中身>\}} & 定義済みの命令（\code{\textbackslash{}gtfamily}、\code{\textbackslash{}itshape} など）を作り直す \\
-\code{\textbackslash{}saikuweight\{<ウェイト>\}} & \code{weights} で足したウェイトに切り替える。\code{\textbackslash{}bfseries} と同じ仕組み（NFSS のシリーズ）なので、どの書体の中でも使える \\
+\code{\textbackslash{}saikuweight\{<太さ>\}} & 太さを切り替える（\code{\textbackslash{}bfseries} と同じ形）。\code{weights} で足した太さと、\code{regular}・\code{bold} が使える。NFSS のシリーズなので、どの書体の中でも使える \\
+\code{\textbackslash{}saikutextweight\{<太さ>\}\{<字>\}} & その字だけ太さを変える（\code{\textbackslash{}textbf} と同じ形）。見出しや表の中、章の題にも書ける \\
 \code{\textbackslash{}saikuaddfontfeatures\{latin=\allowbreak{}\{...\},\allowbreak{} ja=\allowbreak{}\{...\}\}} & 今の書体に OpenType の機能を足す（\code{Numbers=OldStyle}、\code{CharacterWidth=\allowbreak{}AlternateProportional} など）。局所 \\
 \end{longtable}}
 
-\code{weights} の名前は、\code{thin}・\code{extralight}・\code{light}・\code{semilight}・\code{regular}・\code{medium}・\code{semibold}・\code{bold}・\code{extrabold}・\code{black}（\code{heavy}）なら NFSS の標準のシリーズ名（\code{ul}・\code{el}・\code{l}・\code{sl}・\code{m}・\code{mb}・\code{sb}・\code{b}・\code{eb}・\code{ub}）に読み替える。ほかの名前（\code{w3} など）はそのままシリーズ名になる。各ウェイトのフォントは役割のオプション（\code{Extension} や \code{*} の型）を引き継ぐので、\code{*-Light} のように書ける。
+\code{weights} の名前は、\code{thin}・\code{extralight}・\code{light}・\code{semilight}（\code{demilight}）・\code{regular}・\code{medium}・\code{semibold}・\code{bold}・\code{extrabold}・\code{black}（\code{heavy}）なら NFSS の標準のシリーズ名（\code{ul}・\code{el}・\code{l}・\code{sl}・\code{m}・\code{mb}・\code{sb}・\code{b}・\code{eb}・\code{ub}）に読み替える。ほかの名前（\code{w3} など）はそのままシリーズ名になる。各ウェイトのフォントは役割のオプション（\code{Extension} や \code{*} の型）を引き継ぐので、\code{*-Light} のように書ける。
 
 fontspec・luatexja-fontspec の命令（\code{\textbackslash{}newfontfamily}、\code{\textbackslash{}newjfontfamily}、\code{\textbackslash{}setmainfont}、\code{\textbackslash{}addfontfeatures} …）もそのまま使える。
 
@@ -525,7 +527,7 @@ xcolor の上に載る薄い層。役割の色はすべて xcolor の普通の�
 \toprule
 \textbf{キー} & \textbf{中身} \\ \midrule\endhead
 \bottomrule\endfoot
-\code{palette} & 配色の一揃え。\code{default}（既定）・\code{texconf2026}・\code{saikuookmaker}、または \code{\textbackslash{}saikuNewColorPalette} で作ったもの。切り替えても、自分で足した色は残る \\
+\code{palette} & 配色の一揃え。\code{default}（既定）・\code{texconf2026}・\code{kkbookmaker}、または \code{\textbackslash{}saikuNewColorPalette} で作ったもの。切り替えても、自分で足した色は残る \\
 \code{scheme} & \code{light}（白地、既定）/ \code{dark}（黒地）。\code{saiku=\allowbreak{}\{color/\allowbreak{}scheme=\allowbreak{}dark\}} で1枚だけ、本文中の \code{\textbackslash{}saikusetup} で以降すべて \\
 \code{<色名>=<値>} & 役割の色を白地・黒地の両方で変える。新しい名前なら色を足す（\code{brand=123456}） \\
 \code{light=\{...\}} / \code{dark=\{...\}} & 白地だけ / 黒地だけの値（\code{dark=\allowbreak{}\{accent=\allowbreak{}7FD1CC\}}）。白地の値は、黒地に別の値がなければ黒地でも使う \\
@@ -765,22 +767,65 @@ ivory 自身の設定は \code{\textbackslash{}saikusetup\{ivory=\allowbreak{}\{
 \textbf{キー} & \textbf{既定} & \textbf{意味} \\ \midrule\endhead
 \bottomrule\endfoot
 \code{title-size} & \code{auto} & 見出しの題の大きさ。\code{auto} は1行に収まらなければ一段下げる（\code{ivory} 系 44 → 36、\code{ivory-sans} 46 → 38）。数を書けばその大きさに決める \\
+\code{weight} & \code{regular} & 和文の資料の太さ。\code{regular}（claude.com/ja と同じ使い分け）か \code{light}（細い組み方）。場所ごとにも替えられる。下の「太さ」 \\
 \end{longtable}}
 
 \Needspace{7\baselineskip}
 \subsection{書体}
 
-明朝主体。見出し・本文・箱の文章は Heuristica と原ノ味明朝（= Noto Serif JP。見出しは Medium）、チップ・表・グラフは Instrument Sans（字幅 1.06 倍）と Noto Sans JP（和文の太字は Medium）、コードは JetBrains Mono、数式は Latin Modern Math（TeX 本来の数式の字）。Instrument Sans は TeX Live にないので別途インストールが要る。ゴシック主体にするなら \code{\textbackslash{}saikusetup\{font=\allowbreak{}\{text=\allowbreak{}sans\}\}}
-{\small\begin{longtable}{P{\dimexpr0.36\linewidth-2\tabcolsep\relax}P{\dimexpr0.32\linewidth-2\tabcolsep\relax}P{\dimexpr0.32\linewidth-2\tabcolsep\relax}}
+書体は、資料の主な文字（\code{font/script}）で替わる。
+
+{\small\begin{longtable}{P{\dimexpr0.25\linewidth-2\tabcolsep\relax}P{\dimexpr0.2\linewidth-2\tabcolsep\relax}P{\dimexpr0.55\linewidth-2\tabcolsep\relax}}
 \toprule
-\textbf{太さの名前（\code{\textbackslash{}saikuweight\{…\}}）} & \textbf{sans} & \textbf{serif} \\ \midrule\endhead
+\textbf{} & \textbf{和文の資料（既定）} & \textbf{欧文の資料（\code{font=\allowbreak{}\{script=\allowbreak{}latin\}}）} \\ \midrule\endhead
 \bottomrule\endfoot
-\code{medium} & Medium & 欧文 Regular、和文 Medium（見出し） \\
-\code{heavy} & Bold & — \\
-\code{lead} & Regular（\code{\textbackslash{}lead\{…\}} と \code{ivory-sans} の題） & — \\
+見出し・本文・箱の文章 & Noto Sans JP & Heuristica \\
+チップ・表・グラフ & Noto Sans JP & Instrument Sans（字幅 1.06 倍） \\
+コード & JetBrains Mono と Noto Sans JP Regular & JetBrains Mono \\
+数式 & Latin Modern Math（TeX 本来の数式の字） & 同じ \\
 \end{longtable}}
 
-欧文のスライドは \code{\textbackslash{}saikusetup\{look=\allowbreak{}ivory,\allowbreak{} font=\allowbreak{}\{script=\allowbreak{}latin\}\}}。書体・見出しの大きさ・行送りは和文のスライドと同じ。見本は \code{examples/\allowbreak{}guide-en.tex}（guide の英語版）。題は文頭と固有名詞だけを大文字にし（sentence case）、終わりにピリオドを付けない。
+\begin{itemize}
+\item 和文の資料では、英数字も和文と同じ書体・同じ太さで組む。比べる数値のように独立した値は、単位まで含めて \code{\{\textbackslash{}bfseries 47 ms\}} と書くと目立つ。
+\item 英数字の斜体（\code{\textbackslash{}textit}）は、Noto Sans JP に斜体がないので傾けて作る。
+\item 和文の資料では、仮名の左右の余白を詰めて組む（字間の表 \code{jfm-saikuivory.lua}。Noto Sans JP の字形から作った）。和文は指定した大きさの 0.96 倍。
+\item Instrument Sans と Noto Sans JP は TeX Live にないので、別途インストールが要る。和文の資料は Noto Sans JP の Regular・Medium・Bold、\code{light} を使うなら Light と Instrument Sans SemiBold も要る（入っていなければ警告を出し、Regular と Medium で代える）。
+\item 書体を替えるときは、\code{look=ivory} の後に書く。和文の見出しと本文を明朝にするなら \code{font=\allowbreak{}\{serif=\allowbreak{}\{latin=\allowbreak{}Heuristica,\allowbreak{} ja=\allowbreak{}HaranoAjiMincho\}\}}。替えた書体には、Noto Sans JP 用の字間の表を使わない。
+\end{itemize}
+
+\Needspace{7\baselineskip}
+\subsection{太さ（和文の資料）}
+
+太さは、資料全体・1枚だけ・字の一部のどれでも替えられる。
+
+\begin{Code}
+\saikusetup{look=ivory, ivory={weight=light}}                  % 全体を細く
+\saikusetup{look=ivory, ivory={weight={light, title=medium}}}  % 見出しだけ Medium
+\begin{frame}[saiku={ivory/weight=light}]{…}                        % この1枚だけ
+\saikutextweight{light}{ここだけ細く}   {\saikuweight{medium} ここから}   % 字の一部
+\end{Code}
+
+{\small\begin{longtable}{P{\dimexpr0.16\linewidth-2\tabcolsep\relax}P{\dimexpr0.24\linewidth-2\tabcolsep\relax}P{\dimexpr0.23\linewidth-2\tabcolsep\relax}P{\dimexpr0.15\linewidth-2\tabcolsep\relax}P{\dimexpr0.22\linewidth-2\tabcolsep\relax}}
+\toprule
+\textbf{\code{ivory/weight}} & \textbf{\code{text}（本文）} & \textbf{\code{title}（見出し・表紙・扉）} & \textbf{\code{label}（チップ・表の1列目など）} & \textbf{\code{strong}（太字・箱の題・値）} \\ \midrule\endhead
+\bottomrule\endfoot
+\code{regular}（既定） & \code{regular} & \code{medium} & \code{medium} & \code{bold} \\
+\code{light} & \code{light} & \code{light} & \code{regular} & \code{regular}。英数字は Instrument Sans SemiBold \\
+\end{longtable}}
+
+\begin{itemize}
+\item 太さは \code{light}・\code{demilight}・\code{regular}・\code{medium}・\code{bold} の5つ。\code{weight=\{…\}} の中は書いた順に効く。
+\item \code{strong-latin} は太字の英数字だけの太さ。\code{instrument} と書くと Instrument Sans SemiBold になる。\code{strong} を書くと、英数字も同じ太さに戻る。
+\item 本文の中で \code{\textbackslash{}saikusetup\{ivory=\allowbreak{}\{weight=\allowbreak{}…\}\}} と書くと、そこから先（グループの中なら、その中だけ）が替わる。
+\item \code{\textbackslash{}saikuweight} と \code{\textbackslash{}saikutextweight} の太さは、\code{ivory/weight} の設定によらず名前どおりになる。等幅の字では \code{light}・\code{medium}・\code{bold} が使える。
+\item 章名と目盛りは、等幅の番号と太さをそろえるので、いつも Regular。
+\item 書体を替えた役割には、替えた書体の普通の字と太字を使う（\code{weights} を書けば、その太さも使える）。
+\item 欧文の資料には効かない。\code{\textbackslash{}saikuweight} は、sans の \code{medium}・\code{heavy}（Bold）が使える。
+\end{itemize}
+
+自分のテンプレートで見出しやラベルと同じ太さを使うときは、\code{\textbackslash{}saikuivorytitleweight} と \code{\textbackslash{}saikuivorylabelweight} を書体の命令の後に書く。
+
+欧文のスライドは \code{\textbackslash{}saikusetup\{look=\allowbreak{}ivory,\allowbreak{} font=\allowbreak{}\{script=\allowbreak{}latin\}\}}。見出しの大きさ・行送りは和文のスライドと同じ。見本は \code{examples/\allowbreak{}guide-en.tex}（guide の英語版）。題は文頭と固有名詞だけを大文字にし（sentence case）、終わりにピリオドを付けない。
 
 \Needspace{7\baselineskip}
 \subsection{色の名前}
@@ -817,12 +862,12 @@ ivory 自身の設定は \code{\textbackslash{}saikusetup\{ivory=\allowbreak{}\{
 \toprule
 \textbf{スタイル} & \textbf{中身} & \textbf{題の字} \\ \midrule\endhead
 \bottomrule\endfoot
-\code{ivory}（既定） & 小見出しの行に章ナビ（今の章の番号と短い題）、その上に本文の幅の罫線（飾り \code{navrule}）。副題 & Serif Medium 44（2行になるなら 36） \\
+\code{ivory}（既定） & 小見出しの行に章ナビ（今の章の番号と短い題）、その上に本文の幅の罫線（飾り \code{navrule}）。副題 & 見出しの太さ 44（2行になるなら 36） \\
 \code{ivory-title} & \code{ivory} から章ナビと罫線を省く。図の多いページで本文を約 60 広く使う & \code{ivory} と同じ \\
-\code{ivory-sans} & サンセリフの題と、右に罫線付きのメタ欄（飾り \code{metalist}。\code{heading/meta=…} の中身を出す）。見出しの高さ 104 & Sans Regular 46（38） \\
+\code{ivory-sans} & サンセリフの題と、右に罫線付きのメタ欄（飾り \code{metalist}。\code{heading/meta=…} の中身を出す）。見出しの高さ 104 & Sans 46（38）。和文の資料は見出しの太さ、欧文の資料は Regular \\
 \code{ivory-bar} & 小見出しを上下の罫線で挟んだ帯（飾り \code{labelbar}）。帯の右端に日付などを入れるときは小見出しに \code{\textbackslash{}saikuivorybar} & \code{ivory} と同じ \\
-\code{lede} & 宣言文。\code{\textbackslash{}lead\{…\}} の部分だけサンセリフ（和文は Noto Sans JP Regular） & Serif Medium 56 \\
-\code{statement} & 黒地の扉。中央に大きな題、下に地平線（飾り \code{horizon}） & Serif Medium 62、字は \code{herofg} \\
+\code{lede} & 宣言文。\code{\textbackslash{}lead\{…\}} の部分だけサンセリフ（和文の資料では太く） & 見出しの太さ 56 \\
+\code{statement} & 黒地の扉。中央に大きな題、下に地平線（飾り \code{horizon}） & 見出しの太さ 62、字は \code{herofg} \\
 \end{longtable}}
 
 \begin{itemize}
@@ -884,7 +929,7 @@ ivory 自身の設定は \code{\textbackslash{}saikusetup\{ivory=\allowbreak{}\{
 \code{\textbackslash{}badge\{NEW\}} & 「NEW」の札。地 \code{ink}、字 \code{surface}、Sans Medium 14、字間を広げる \\
 \code{\textbackslash{}button\{字\}}、\code{\textbackslash{}button[primary]\{字\}} & ボタン。字の後に → を付ける \\
 \code{\textbackslash{}marker\{語\}}、\code{\textbackslash{}marker[<色名>]\{語\}} & 語の強調。黄（\code{marker}）の塗りと太字。塗りは luwa-ul の \code{\textbackslash{}thickHighLightAuto}（高さ 1.15 字）で、和文でも行をまたいで塗れる。luwa-ul の \code{\textbackslash{}underLineKK}・\code{\textbackslash{}namiKK}・\code{\textbackslash{}tenKK}・\code{\textbackslash{}thinHighLight} なども、そのまま使える \\
-\code{\textbackslash{}lead\{字\}} & その部分だけサンセリフ（\code{lede} の見出しの導入） \\
+\code{\textbackslash{}lead\{字\}} & その部分だけサンセリフ。和文の資料では太い字（\code{lede} の見出しの導入） \\
 \code{\textbackslash{}saikucaps[<字間>]\{字\}} & 字間を広げた大文字（既定の字間 12） \\
 \code{\textbackslash{}saikutwodigits\{<数>\}} & 2桁の番号（\code{7} → \code{07}） \\
 \code{\textbackslash{}saikumeta\{分類\}\{日付\}} & メタ行（「···」の札、分類、日付。Sans 18、\code{muted}） \\
@@ -916,7 +961,7 @@ ivory 自身の設定は \code{\textbackslash{}saikusetup\{ivory=\allowbreak{}\{
 \bottomrule\endfoot
 \code{saikutable} & 格子の表（tabularray）。全セルに \code{line} の線、1行目は地 \code{panel} の太字、Sans 18 \\
 \code{saikudata} & 行の罫線の表（tabularray。\code{datacard} の中に置く）。1行目は見出し（\code{body} の太字 18）、ほかは Sans 20。見出しの行がない表は \code{head=false} \\
-\code{saikubench} & ベンチマーク表。横罫だけ、主役の列を clay の角丸の線で囲む \\
+\code{saikubench} & ベンチマーク表。横罫だけ。見せたい列を clay の角丸の線で囲める \\
 \end{longtable}}
 
 \code{saikutable}・\code{saikudata} には tabularray のキーをそのまま書く（\code{\textbackslash{}begin\{saikudata\}\{colspec=\allowbreak{}\{Q[l] X[l]\},\allowbreak{} head=\allowbreak{}false\}}）。
@@ -927,11 +972,11 @@ ivory 自身の設定は \code{\textbackslash{}saikusetup\{ivory=\allowbreak{}\{
 \toprule
 \textbf{キー} & \textbf{既定} & \textbf{意味} \\ \midrule\endhead
 \bottomrule\endfoot
-\code{hero} & \code{2} & 主役の列の番号。\code{1} なら囲みなし \\
+\code{hero} & \code{none} & 囲む列の番号。書かなければ囲みなし \\
 \code{head} & \code{.34} & 行見出しの列の幅（本文の幅に対する比） \\
 \end{longtable}}
 
-セルの頭に \code{\textbackslash{}win}（主役が勝ったセルを \code{benchwin} で塗って太字）、\code{\textbackslash{}rival}（競合が勝ったセルを \code{benchrival} で塗って太字）を書く。
+セルの頭に \code{\textbackslash{}win}（主役が勝ったセルを \code{benchwin} で塗って太字）、\code{\textbackslash{}rival}（競合が勝ったセルを \code{benchrival} で塗って太字）を書く。囲みと塗りは、そのページで見せたい所にだけ付ける。列どうしを比べるなら \code{hero}、値を1つ見せるなら \code{\textbackslash{}win}。勝ったセルを全部塗ると、どこを見ればよいか分からなくなる。
 
 \begin{Code}
 \begin{saikubench}[hero=2, head=.34]
@@ -1341,7 +1386,7 @@ geometry・font・color は寸法・書体・文字サイズ・色の値だけ�
 \code{tex/saiku-box.sty} & 箱の型（tcolorbox） \\
 \code{tex/saiku-code.sty}、\code{saiku-code.lua} & コードの枠（KKluaverb） \\
 \code{tex/\allowbreak{}saiku-phrase.lua} & 和文を文節の切れ目でだけ折り返す \\
-\code{tex/\allowbreak{}saiku-look-ivory.sty} & look=ivory \\
+\code{tex/\allowbreak{}saiku-look-ivory.sty}、\code{jfm-saikuivory.lua} & look=ivory と、その和文の字間の表 \\
 \code{tex/\allowbreak{}saiku-look-raden.sty}、\code{saiku-look-kiriko.sty} & look=raden と look=kiriko \\
 \code{tex/\allowbreak{}saiku-craft.sty}、\code{saiku-craft.lua} & 2つの look の共通部分（箱・表・グラフ）と、文様を描く Lua \\
 \code{examples/guide.tex} & Saiku と look=ivory の使い方のスライド \\

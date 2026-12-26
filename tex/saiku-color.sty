@@ -9,7 +9,7 @@
 %% tabularray のどこからでもそのまま使える。
 %%
 %% ■ キー（\saikusetup{ color = { ... } } または color/<key> = ...）
-%%   palette = <名前>   配色の一揃え。default（既定）/ texconf2026 / saikuookmaker、
+%%   palette = <名前>   配色の一揃え。default（既定）/ texconf2026 / kkbookmaker、
 %%                      または \saikuNewColorPalette で作ったもの
 %%   scheme  = light | dark   白地（既定）/ 黒地。saiku={color/scheme=dark} で1枚だけでも可
 %%   <色名>  = <値>     役割の色を白地・黒地の両方で変える。新しい名前なら色を足す
@@ -276,9 +276,9 @@
       } ,
   }
 
-%% saikuookmaker: saikuookmaker の原型パレット（palette.tex）のライムとシアン。
+%% kkbookmaker: kkbookmaker の原型パレット（palette.tex）のライムとシアン。
 %% 黒地は表紙のネイビー（coverNavy）
-\saikuNewColorPalette { saikuookmaker }
+\saikuNewColorPalette { kkbookmaker }
   {
     info = 5BC4D8 , alert = D9534F , highlight = F6D55C ,
     light =
@@ -296,6 +296,8 @@
         infostrong = E0F7FA , infosoft = 1A4A5A , alertsoft = 4A2A3A , highlightsoft = 3A3A2A ,
       } ,
   }
+%% 0.1.0 では、この配色の名前を誤って saikuookmaker としていた。その名前で書いた原稿も組めるように残す
+\tl_gset_eq:cc { g__saiku_color_palette_saikuookmaker_tl } { g__saiku_color_palette_kkbookmaker_tl }
 
 %% 既定: default 配色、白地、beamer の本文の文字と地も合わせる
 \__saiku_color_palette:n { default }

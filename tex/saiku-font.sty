@@ -34,12 +34,16 @@
 %%                引用符 ’ “ ”・ダッシュ — –・… ・•・ギリシャ文字・矢印・€ などは欧文の書体で組む
 %%                （ja は luatexja の既定のまま。これらの字を和文の書体で組む）。
 %%                heading の balance=auto もこれを見る
+%%   by-script    {ja={…}, latin={…}}: script ごとに書体を替える（look の作者向け。プリアンブル専用）。
+%%                中身は font のキー。script が変わると入れ替わり、利用者が書き直した書体は残る
 %%
 %% ■ 命令
 %%   \saikufamily{<役割>}                    役割（serif / sans / mono / 足した名前）に切り替える
 %%   \saikuNewFontFamily{\命令}{<中身>}       欧文と和文を組にした切り替え命令を作る（中身は役割と同じ）
 %%   \saikuRenewFontFamily{\命令}{<中身>}     既存の命令（\gtfamily、\itshape など）を作り直す
-%%   \saikuweight{<ウェイト>}                 weights で足したウェイトに切り替える
+%%   \saikuweight{<太さ>}                     太さを切り替える（\bfseries と同じ形。weights で足した太さと、
+%%                                        regular・bold）
+%%   \saikutextweight{<太さ>}{<字>}          その字だけ太さを変える（\textbf と同じ形）
 %%   \saikuaddfontfeatures{latin={…}, ja={…}} 今の書体に OpenType の機能を足す（局所）
 %%   \saikufontsize{<値>}[<行送り倍率>]       任意の大きさ。\saikufontsize{<値>/<行送り倍率>} とも書ける
 %%                                        （TikZ・tblr のオプションの中のように ] を書けない場所で）
@@ -177,9 +181,12 @@
 %% 役割を書く。既にある役割なら、書いた項目だけを置き換える（ja だけ変える、など）。
 %% ただしフォント名だけを変えたときは、前のフォント用のオプションは捨てる
 %% （プリセットの UprightFont=*-Regular などが別のフォントに付くと名前が壊れるため）。
+%% weights は残すが、前のフォント用の中のオプション（字間の表など）は使わない（<言語>-renamed の印）。
+\bool_new:N \l__saiku_font_role_ok_bool     % 本文の中で look の組を入れ直している間だけ真
 \cs_new_protected:Npn \__saiku_font_role:nn #1#2
   {
-    \saiku_if_preamble:TF
+    \saiku_if_preamble:T { \bool_set_true:N \l__saiku_font_role_ok_bool }
+    \bool_if:NTF \l__saiku_font_role_ok_bool
       {
         \seq_if_in:NnF \g__saiku_font_roles_seq {#1}
           { \seq_gput_right:Nn \g__saiku_font_roles_seq {#1} }
@@ -193,10 +200,15 @@
               {
                 \seq_if_in:NnF \l__saiku_font_given_seq { ##1-options }
                   { \prop_gremove:Nn \g__saiku_font_role_prop { #1 / ##1-options } }
+                \prop_gput:Nnn \g__saiku_font_role_prop { #1 / ##1-renamed } { true }
               }
+            %% weights もいっしょに書いたなら、その中身は新しいフォント用
+            \seq_if_in:NnT \l__saiku_font_given_seq { weights }
+              { \prop_gremove:Nn \g__saiku_font_role_prop { #1 / ##1-renamed } }
           }
       }
       { \msg_error:nnn { saiku } { font-in-body } {#1} }
+    \saiku_if_preamble:T { \bool_set_false:N \l__saiku_font_role_ok_bool }
   }
 \cs_generate_variant:Nn \__saiku_font_role:nn { e }
 \cs_new_protected:Npn \__saiku_font_mark_dirty:n #1
@@ -269,7 +281,10 @@
           }
       } ,
     script .choices:nn = { ja , latin }
-      { \tl_set_eq:NN \l__saiku_font_script_tl \l_keys_choice_tl } ,
+      {
+        \tl_set_eq:NN \l__saiku_font_script_tl \l_keys_choice_tl
+        \__saiku_font_set_switch:
+      } ,
     size          .tl_set:N = \l__saiku_font_size_tl ,
     scale         .tl_set:N = \l__saiku_font_scale_tl ,
     leading       .tl_set:N = \l__saiku_font_leading_tl ,
@@ -320,7 +335,8 @@
       {
         \seq_gremove_all:Nn \g__saiku_font_roles_seq {##1}
         \seq_gremove_all:Nn \g__saiku_font_dirty_seq {##1}
-        \clist_map_inline:nn { latin , latin-options , ja , ja-options , weights }
+        \clist_map_inline:nn
+          { latin , latin-options , latin-renamed , ja , ja-options , ja-renamed , weights }
           { \prop_gremove:Nn \g__saiku_font_role_prop { ##1 / ####1 } }
       }
     \clist_map_inline:Nn \c__saiku_font_defaults_clist
@@ -383,6 +399,111 @@
 \cs_new_protected:cpn { __saiku_font_preset_none: } { }
 
 %% ---------------------------------------------------------------------------
+%% 主な文字ごとの書体（look が使う）
+%% ---------------------------------------------------------------------------
+%% font/by-script = { ja = {<font のキー>}, latin = {<font のキー>} }
+%% 今の script の組を入れる。後から（プリアンブルで）script が変わったら、もう一方の組に入れ替える。
+%% そのとき、利用者が書き直した書体は残す: 組を入れた直後の値と今の値を serif・sans・mono の
+%% 欧文・和文・weights ごとに比べ、変わっていれば利用者の指定とみなす。
+\tl_new:N   \g__saiku_font_set_ja_tl
+\tl_new:N   \g__saiku_font_set_latin_tl
+\tl_new:N   \g__saiku_font_set_now_tl        % 今入っている組（空なら look が組を決めていない）
+\prop_new:N \g__saiku_font_set_prop          % 組を入れた直後の役割の値
+\prop_new:N \l__saiku_font_set_old_prop
+\prop_new:N \l__saiku_font_set_user_prop
+\keys_define:nn { saiku / font }
+  {
+    by-script .code:n =
+      \__saiku_font_preamble_only:nn { by-script }
+        {
+          \keys_set:nn { saiku / font / by-script } {#1}
+          \__saiku_font_set_enter:
+        } ,
+  }
+\keys_define:nn { saiku / font / by-script }
+  {
+    ja    .tl_gset:N = \g__saiku_font_set_ja_tl ,
+    latin .tl_gset:N = \g__saiku_font_set_latin_tl ,
+  }
+\cs_new_protected:Npn \__saiku_font_set_enter:
+  { \exp_args:NV \__saiku_font_set_enter:n \l__saiku_font_script_tl }
+\cs_new_protected:Npn \__saiku_font_set_enter:n #1
+  {
+    \tl_gset:Nn \g__saiku_font_set_now_tl {#1}
+    \keys_set:nv { saiku / font } { g__saiku_font_set_#1_tl }
+    \prop_gset_eq:NN \g__saiku_font_set_prop \g__saiku_font_role_prop
+  }
+\cs_generate_variant:Nn \keys_set:nn { nv }
+%% 組 #1 を入れ、利用者が書き直した書体は元に戻す
+\cs_new_protected:Npn \__saiku_font_set_enter_keep:n #1
+  {
+    \prop_set_eq:NN \l__saiku_font_set_old_prop \g__saiku_font_set_prop
+    \prop_set_eq:NN \l__saiku_font_set_user_prop \g__saiku_font_role_prop
+    \__saiku_font_set_enter:n {#1}
+    \clist_map_inline:nn { serif , sans , mono }
+      {
+        \__saiku_font_set_keep:nn {##1} { latin , latin-options , latin-renamed }
+        \__saiku_font_set_keep:nn {##1} { ja , ja-options , ja-renamed }
+        \__saiku_font_set_keep:nn {##1} { weights }
+      }
+  }
+\cs_generate_variant:Nn \__saiku_font_set_enter_keep:n { V }
+\cs_new_protected:Npn \__saiku_font_set_switch:
+  {
+    \bool_lazy_any:nF
+      {
+        { \tl_if_empty_p:N \g__saiku_font_set_now_tl }
+        { \str_if_eq_p:VV \g__saiku_font_set_now_tl \l__saiku_font_script_tl }
+      }
+      {
+        \saiku_if_preamble:T
+          { \__saiku_font_set_enter_keep:V \l__saiku_font_script_tl }
+      }
+  }
+%% look が組 #1（ja|latin）の中身を #2 に替える（look=ivory の太さの設定）。その組を使っていれば入れ直す。
+%% プリアンブルでは文書全体の書体が替わる。本文の中と saiku={…} では、今のグループ（そのフレーム）だけ替わる
+\cs_new_protected:Npn \saiku_font_set_update:nn #1#2
+  {
+    \tl_gset:cn { g__saiku_font_set_#1_tl } {#2}
+    \str_if_eq:VnT \g__saiku_font_set_now_tl {#1}
+      {
+        \saiku_if_preamble:TF
+          { \__saiku_font_set_enter_keep:n {#1} }
+          {
+            \bool_set_true:N \l__saiku_font_role_ok_bool
+            \__saiku_font_set_enter_keep:n {#1}
+            \bool_set_false:N \l__saiku_font_role_ok_bool
+            \__saiku_font_apply_local:
+          }
+      }
+  }
+\cs_generate_variant:Nn \saiku_font_set_update:nn { ne }
+%% 役割 #1 の項目 #2（いっしょに扱う項目の並び）を利用者が変えていたら、その値に戻す
+\bool_new:N \l__saiku_font_set_same_bool
+\tl_new:N \l__saiku_font_set_a_tl
+\tl_new:N \l__saiku_font_set_b_tl
+\cs_new_protected:Npn \__saiku_font_set_keep:nn #1#2
+  {
+    \bool_set_true:N \l__saiku_font_set_same_bool
+    \clist_map_inline:nn {#2}
+      {
+        \prop_get:NnN \l__saiku_font_set_old_prop  { #1 / ##1 } \l__saiku_font_set_a_tl
+        \prop_get:NnN \l__saiku_font_set_user_prop { #1 / ##1 } \l__saiku_font_set_b_tl
+        \tl_if_eq:NNF \l__saiku_font_set_a_tl \l__saiku_font_set_b_tl
+          { \bool_set_false:N \l__saiku_font_set_same_bool }
+      }
+    \bool_if:NF \l__saiku_font_set_same_bool
+      {
+        \clist_map_inline:nn {#2}
+          {
+            \prop_get:NnNTF \l__saiku_font_set_user_prop { #1 / ##1 } \l__saiku_font_set_b_tl
+              { \prop_gput:NnV \g__saiku_font_role_prop { #1 / ##1 } \l__saiku_font_set_b_tl }
+              { \prop_gremove:Nn \g__saiku_font_role_prop { #1 / ##1 } }
+          }
+      }
+  }
+
+%% ---------------------------------------------------------------------------
 %% fontspec への適用
 %% ---------------------------------------------------------------------------
 %% ウェイト名 → NFSS のシリーズ名。表にない名前（w3 など）はそのままシリーズ名にする。
@@ -395,6 +516,7 @@
         { extralight } { el }
         { light }      { l }
         { semilight }  { sl }
+        { demilight }  { sl }
         { regular }    { m }
         { medium }     { mb }
         { semibold }   { sb }
@@ -410,21 +532,94 @@
 %% <言語>-options に、weights の各ウェイトを FontFace={<シリーズ>}{n}{Font=…} として足す。
 \cs_new_protected:Npn \__saiku_font_build_options:nn #1#2
   {
+    \seq_clear:N \l__saiku_font_alias_seq
     \tl_set:Ne \l__saiku_font_opts_tl
       { \prop_item:Nn \g__saiku_font_role_prop { #1 / #2-options } }
     \prop_get:NnNT \g__saiku_font_role_prop { #1 / weights } \l__saiku_font_tmp_tl
       {
         \keyval_parse:nnV
           { \msg_error:nnn { saiku } { weight-without-fonts } }
-          { \__saiku_font_add_face:nnn {#2} }
+          { \__saiku_font_add_face:nnnn {#1} {#2} }
           \l__saiku_font_tmp_tl
       }
   }
-\cs_new_protected:Npn \__saiku_font_add_face:nnn #1#2#3
+%% 名前だけを替えたフォント（<言語>-renamed）では、前のフォント用の中のオプションを捨てる。weights の名前が
+%% * を含む形（*-Medium）なら新しい名前に当てはめる。* が無い（前のフォントの名前）か、替えた名前が太さや
+%% 拡張子まで含む（HaranoAjiMincho-Regular.otf など。*-Medium に当てはめると無い名前になる）ときは、
+%% 新しいフォントの普通の字か太字を、その太さとして使う（\l__saiku_font_alias_seq に入れ、読み込んだ後で
+%% NFSS の代替として宣言する。FontFace={Font=*} は、.fontspec ファイルで読む名前だと見つからない）。
+\regex_const:Nn \c__saiku_font_one_file_regex { \.[ot]t[fc]\Z | \-[A-Z][A-Za-z]+\Z }
+\seq_new:N \l__saiku_font_alias_seq
+\bool_new:N \l__saiku_font_alias_bool
+\cs_new_protected:Npn \__saiku_font_add_face:nnnn #1#2#3#4
   {
     \clist_map_inline:nn { latin , latin_options , ja , ja_options }
       { \tl_clear:c { l__saiku_font_w_##1_tl } }
-    \keys_set:nn { saiku / font / weight } {#3}
+    \keys_set:nn { saiku / font / weight } {#4}
+    \bool_set_false:N \l__saiku_font_alias_bool
+    \prop_if_in:NnT \g__saiku_font_role_prop { #1 / #2-renamed }
+      {
+        \tl_clear:c { l__saiku_font_w_#2_options_tl }
+        \tl_if_empty:cF { l__saiku_font_w_#2_tl }
+          {
+            \prop_get:NnN \g__saiku_font_role_prop { #1 / #2 } \l__saiku_font_set_a_tl
+            \exp_args:Nv \tl_if_in:nnF { l__saiku_font_w_#2_tl } { * }
+              { \bool_set_true:N \l__saiku_font_alias_bool }
+            \regex_match:NVT \c__saiku_font_one_file_regex \l__saiku_font_set_a_tl
+              { \bool_set_true:N \l__saiku_font_alias_bool }
+          }
+      }
+    \bool_if:NTF \l__saiku_font_alias_bool
+      { \seq_put_right:Ne \l__saiku_font_alias_seq { \__saiku_font_series:n {#3} } }
+      { \__saiku_font_add_face_aux:nn {#2} {#3} }
+  }
+\cs_generate_variant:Nn \regex_match:NnT { NV }
+%% #1 = 役割名, #2 = 言語。読み込んだフォントに、無い太さの代わりを宣言する。\setmainfont などは続けて
+%% 数式用のフォントも作るので、欧文の3系統は \l_fontspec_family_tl でなく \rmdefault などで名前を引く
+\cs_new_protected:Npn \__saiku_font_declare_alias:nn #1#2
+  {
+    \seq_map_inline:Nn \l__saiku_font_alias_seq
+      {
+        \bool_lazy_or:nnF { \str_if_eq_p:nn {##1} { m } } { \str_if_eq_p:nn {##1} { b } }
+          {
+            \exp_args:Nne \__saiku_font_declare_alias:nnn {#2}
+              {
+                \str_case:nnF { #1 / #2 }
+                  {
+                    { serif / latin } { \rmdefault }
+                    { sans / latin }  { \sfdefault }
+                    { mono / latin }  { \ttdefault }
+                  }
+                  { \l_fontspec_family_tl }
+              }
+              {##1}
+          }
+      }
+  }
+\cs_new_protected:Npn \__saiku_font_declare_alias:nnn #1#2#3
+  {
+    \str_if_eq:nnTF {#1} { ja }
+      { \clist_map_inline:nn { JY3 , JT3 } }
+      { \clist_map_inline:nn { TU } }
+      {
+        \use:e
+          {
+            \exp_not:N \DeclareFontShape {##1} {#2} {#3} { n }
+              {
+                <-> ssub * #2 /
+                \str_case:nnF {#3}
+                  {
+                    { sb } { b } { eb } { b } { ub } { b } { abs-bold } { b }
+                    { bold-heading } { b } { lead } { b } { lead-heading } { b }
+                  }
+                  { m }
+                / n
+              } { }
+          }
+      }
+  }
+\cs_new_protected:Npn \__saiku_font_add_face_aux:nn #1#2
+  {
     \tl_if_empty:cF { l__saiku_font_w_#1_tl }
       {
         \tl_put_right:Ne \l__saiku_font_opts_tl
@@ -452,8 +647,113 @@
               { \prop_item:Nn \g__saiku_font_role_prop { #1 / #2 } }
               [ \exp_not:V \l__saiku_font_opts_tl ]
           }
+        \__saiku_font_declare_alias:nn {#1} {#2}
+        \tl_if_exist:cT { l__saiku_font_in_#1_#2_tl }
+          {
+            \tl_set:ce { l__saiku_font_in_#1_#2_tl }
+              { \use:c { \__saiku_font_default_name:nn {#1} {#2} } }
+          }
       }
   }
+
+%% 役割と言語 → NFSS の既定のファミリーを持つマクロの名前
+\cs_new:Npn \__saiku_font_default_name:nn #1#2
+  {
+    \str_case:nn { #1 / #2 }
+      {
+        { serif / latin } { rmdefault }
+        { sans / latin }  { sfdefault }
+        { mono / latin }  { ttdefault }
+        { serif / ja }    { mcdefault }
+        { sans / ja }     { gtdefault }
+        { mono / ja }     { jttdefault }
+      }
+  }
+%% saiku が入れたファミリーの名前。今の値と違えば、利用者が fontspec などで直接替えたとみなして触らない
+\clist_map_inline:nn { serif , sans , mono }
+  {
+    \clist_map_inline:nn { latin , ja }
+      {
+        \tl_new:c { l__saiku_font_in_#1_##1_tl }
+        \exp_args:Nc \saiku_register_state:N { l__saiku_font_in_#1_##1_tl }
+        \exp_args:Nc \saiku_register_state:N { \__saiku_font_default_name:nn {#1} {##1} }
+      }
+  }
+%% 本文の中で、書き直した役割を今のグループにだけ入れる（同じ指定の書体は fontspec が使い回す）
+\cs_new_protected:Npn \__saiku_font_apply_local:
+  {
+    \seq_map_inline:Nn \g__saiku_font_dirty_seq
+      {
+        \__saiku_font_apply_local:nnn {##1} { latin } { \setfontfamily \saiku@family@local }
+        \__saiku_font_apply_local:nnn {##1} { ja }    { \setjfontfamily \saiku@family@local }
+      }
+    \seq_gclear:N \g__saiku_font_dirty_seq
+  }
+\cs_new_protected:Npn \__saiku_font_apply_local:nnn #1#2#3
+  {
+    \exp_args:Ne \__saiku_font_apply_local:nnnn
+      { \__saiku_font_default_name:nn {#1} {#2} } {#1} {#2} {#3}
+  }
+\cs_new_protected:Npn \__saiku_font_apply_local:nnnn #1#2#3#4
+  {
+    \bool_lazy_and:nnT
+      { \prop_if_in_p:Nn \g__saiku_font_role_prop { #2 / #3 } }
+      { \str_if_eq_p:ee { \use:c {#1} } { \tl_use:c { l__saiku_font_in_#2_#3_tl } } }
+      {
+        \__saiku_font_build_options:nn {#2} {#3}
+        %% \setmainfont・\setsansfont・\setmonofont が付ける既定の指定（fontspec.cfg）は \setfontfamily には
+        %% 付かないので、同じものを先頭に書く。無いと -- や `` が記号に替わらない
+        \str_if_eq:nnT {#3} { latin }
+          {
+            \str_if_eq:nnTF {#2} { mono }
+              {
+                \tl_put_left:Nn \l__saiku_font_opts_tl
+                  { WordSpace = {1,0,0} , HyphenChar = None , PunctuationSpace = WordSpace , }
+              }
+              { \tl_put_left:Nn \l__saiku_font_opts_tl { Ligatures = TeX , } }
+          }
+        \use:e
+          {
+            \exp_not:n {#4}
+              { \prop_item:Nn \g__saiku_font_role_prop { #2 / #3 } }
+              [ \exp_not:V \l__saiku_font_opts_tl ]
+          }
+        \tl_set:ce {#1} { \l_fontspec_family_tl }
+        \tl_set:ce { l__saiku_font_in_#2_#3_tl } { \l_fontspec_family_tl }
+        \__saiku_font_declare_alias:nn {#2} {#3}
+      }
+  }
+%% 今の字のファミリーも新しいものに替える（太字・斜体・大きさはそのまま）。フレームの後で元の書体に
+%% 戻すときにも呼ぶので、最後にそろえたときの名前（フレームの後も戻らない変数）と比べる。
+%% 利用者が \sfdefault などを直接替えていれば、そのファミリーには触らない
+\clist_map_inline:nn { serif , sans , mono }
+  { \clist_map_inline:nn { latin , ja } { \tl_new:c { l__saiku_font_sync_#1_##1_tl } } }
+\cs_new_protected:Npn \__saiku_font_sync:
+  {
+    \clist_map_inline:nn { serif , sans , mono }
+      {
+        \__saiku_font_sync:nnNn {##1} { latin } \f@family { \romanfamily }
+        \__saiku_font_sync:nnNn {##1} { ja }    \k@family { \kanjifamily }
+      }
+    \clist_map_inline:nn { serif , sans , mono }
+      {
+        \clist_map_inline:nn { latin , ja }
+          { \tl_set_eq:cc { l__saiku_font_sync_##1_####1_tl } { l__saiku_font_in_##1_####1_tl } }
+      }
+  }
+\cs_new_protected:Npn \__saiku_font_sync:nnNn #1#2#3#4
+  {
+    \bool_lazy_all:nT
+      {
+        { ! \str_if_eq_p:vv { l__saiku_font_sync_#1_#2_tl } { l__saiku_font_in_#1_#2_tl } }
+        { \str_if_eq_p:ee {#3} { \tl_use:c { l__saiku_font_sync_#1_#2_tl } } }
+        { \str_if_eq_p:ee { \use:c { \__saiku_font_default_name:nn {#1} {#2} } }
+            { \tl_use:c { l__saiku_font_in_#1_#2_tl } } }
+      }
+      { \exp_args:Ne #4 { \tl_use:c { l__saiku_font_in_#1_#2_tl } } }
+  }
+\cs_generate_variant:Nn \str_if_eq_p:nn { vv }
+\AddToHook { begindocument } { \__saiku_font_sync: }
 \cs_new_protected:Npn \__saiku_font_apply_role:n #1
   {
     \str_case:nnF {#1}
@@ -671,13 +971,52 @@
 \NewDocumentCommand \saikuRenewFontFamily { m m }
   { \__saiku_font_new_family:Nnn #1 {#2} { renew } }
 
-%% \saikuweight{<ウェイト>}: weights で足したウェイトに切り替える（\fontseries の名前でもよい）
+%% \saikuweight{<太さ>}: 今の書体の太さを切り替える（weights で足した太さ。\fontseries の名前でもよい）。
+%% \saikutextweight{<太さ>}{<字>}: その字だけ
+%% regular と bold は、ふつうは書体の普通の字（m）と太字（b）になる。look が本文や強調を別の太さにした
+%% 書体では、weights に abs-regular・abs-bold があるので、それを使う。
+%% 見出しの中（今の太さの名前が …-heading）では、同じ太さの見出し用 <太さ>-heading があればそれを使う。
+%% 欧文と和文で足した太さが違うことがあるので、別々に探す
+\cs_new_protected:Npn \__saiku_font_weight:Nnnn #1#2#3#4   % 切り替える命令、今の太さ、書体、太さの名前
+  {
+    \bool_lazy_and:nnTF
+      { \str_if_eq_p:ee { \str_range:nnn {#2} { -8 } { -1 } } { -heading } }
+      { \cs_if_exist_p:c { #3 / #4-heading / n } }
+      { #1 { #4-heading } }
+      {
+        \cs_if_exist:cTF { #3 / abs-#4 / n }
+          { #1 { abs-#4 } }
+          { \exp_args:Ne #1 { \__saiku_font_series:n {#4} } }
+      }
+  }
+\cs_generate_variant:Nn \__saiku_font_weight:Nnnn { Neee }
 \NewDocumentCommand \saikuweight { m }
   {
-    \cs_if_exist:NTF \fontseriesforce
-      { \fontseriesforce { \__saiku_font_series:n {#1} } }
-      { \fontseries { \__saiku_font_series:n {#1} } }
+    \cs_if_exist:NTF \kanjiseriesforce
+      {
+        \__saiku_font_weight:Neee \kanjiseriesforce { \k@series } { \k@encoding / \k@family } {#1}
+        \__saiku_font_weight:Neee \romanseriesforce { \f@series } { \f@encoding / \f@family } {#1}
+      }
+      { \exp_args:Ne \fontseries { \__saiku_font_series:n {#1} } }
     \selectfont
+  }
+\DeclareTextFontCommand \saikutextweight@ { \saikuweight { \saiku@textweight } }
+\NewDocumentCommand \saikutextweight { m +m }
+  {
+    \group_begin:
+      \cs_set:Npe \saiku@textweight {#1}
+      \saikutextweight@ {#2}
+    \group_end:
+  }
+
+%% 章の題などに書いたとき、PDF のしおりには字だけを出す
+\AddToHook { begindocument / before }
+  {
+    \cs_if_exist:NT \pdfstringdefDisableCommands
+      {
+        \pdfstringdefDisableCommands
+          { \cs_set_eq:NN \saikuweight \use_none:n \cs_set_eq:NN \saikutextweight \use_ii:nn }
+      }
   }
 
 %% \saikuaddfontfeatures{latin={…}, ja={…}}: 今の書体に OpenType の機能を足す
@@ -801,7 +1140,7 @@
   {
     \saiku_if_preamble:TF
       { \__saiku_font_compute: \__saiku_font_apply: }
-      { \__saiku_font_compute: \normalsize }
+      { \__saiku_font_compute: \__saiku_font_sync: \normalsize }
     \__saiku_font_apply_script:
   }
 \saiku_register_update:n { \__saiku_font_update: }

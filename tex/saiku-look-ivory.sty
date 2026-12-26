@@ -13,21 +13,23 @@
 %%          ピル #E8E6DC、表の注目列 #EBC9B7。ブランドの色見本は名前で呼べる（clay、sky …）
 %%          強調は2色: accent（clay。字は accentstrong、面は accentsoft）と、対比の info（sky。字は
 %%          infostrong、面は infosoft）。paper / paperink は黒地でも白い紙とその字、onaccent は clay の地の字
-%%   書体   Anthropic Sans / Serif / Mono は非公開なので近いものに置き換える
-%%            Sans  Instrument Sans（字幅を 1.06 倍。参照の字幅に合わせた）
-%%            Serif Heuristica（字幅・x ハイト・楔形のセリフが近い）
-%%            Mono  JetBrains Mono（サイトのコードでも使われている）
-%%            和文  明朝主体。Serif の和文は原ノ味明朝（= Noto Serif JP。本文 Regular、見出し Medium）、Sans と Mono の和文は Noto Sans JP（太字は Medium）
-%%            本文・箱の文章・副題・図の説明は本文の役割（font/text、既定 serif）に従う。
-%%            チップ・ボタン・表・グラフ・メタ情報・アプリの窓は Sans のまま。ゴシック主体に戻すなら
-%%            \saikusetup{font={text=sans}}（必要なら serif={ja=NotoSansJP} も）
-%%            数式  Latin Modern Math（TeX 本来の Computer Modern）
+%%   書体   主な文字（font/script）で替わる。Anthropic Sans / Serif / Mono は非公開なので近いものに置き換える
+%%            欧文の資料（script=latin）
+%%              Serif Heuristica（字幅・x ハイト・楔形のセリフが近い）。見出し・本文・箱の文章・副題・図の説明
+%%              Sans  Instrument Sans（字幅を 1.06 倍。参照の字幅に合わせた）。チップ・ボタン・表・グラフ・メタ情報
+%%            和文の資料（script=ja。既定）
+%%              和文も英数字も Noto Sans JP（serif と sans は同じ書体になる）。太さは ivory/weight で選ぶ。
+%%              regular（既定。claude.com/ja と同じ使い分け）は本文が Regular、見出しとラベルが Medium、強調が Bold。
+%%              light（細い組み方）は本文と見出しが Light、ラベルと強調が Regular
+%%              仮名の字間は jfm-saikuivory.lua で詰め、欧文の資料と同じ軽さと位置にそろえる
+%%            どちらも Mono は JetBrains Mono（サイトのコードでも使われている）、数式は Latin Modern Math
+%%            （TeX 本来の Computer Modern）
 %%   見出し（スタイル名）
 %%            ivory      記事ページの章ナビ（罫線 + 等幅の番号 + 章名、今の章に印）+ セリフの見出し
-%%            ivory-sans 記事タイトル（サンセリフ、和文は Noto Sans JP Regular）+ 右に罫線付きのメタ情報（meta=）
+%%            ivory-sans 記事タイトル（サンセリフ）+ 右に罫線付きのメタ情報（meta=）
 %%            ivory-bar  一覧ページの帯（罫線で挟んだ太字のラベル、右に meta=）+ セリフの見出し
 %%            ivory-title 章ナビを省いたセリフの見出し（図の多いページ）
-%%            lede       トップの大きな宣言文。\lead{…} の部分だけサンセリフ（和文は Noto Sans JP Regular）
+%%            lede       トップの大きな宣言文。\lead{…} の部分だけサンセリフ（和文の資料では太く）
 %%            statement  発表扉（黒地・中央・地平線・字間を広げた大文字の小見出し）
 %%          見出しが1行に収まらなければ字を一段下げる（\saikusetup{ivory={title-size=auto|<数>}}）。
 %%          章ナビ（見出しの上の行）は短い題 \section[短い題]{…}、章の扉は長い題を出す
@@ -128,32 +130,262 @@
 }
 
 %% ---------------------------------------------------------------------------
+%% 和文の資料の書体と太さ
+%%   \saikusetup{ivory={weight=regular}}   既定。claude.com/ja の使い分け（2026-12-25 に実測）
+%%   \saikusetup{ivory={weight=light}}     細い組み方
+%%   \saikusetup{ivory={weight={light, title=medium}}}   場所ごとに替える（並べた順に効く）
+%%     text   本文・補足             title  見出し・表紙・扉の題
+%%     label  チップ・表の1列目など   strong 太字（\textbf）・箱の題・値・\lead
+%%     strong-latin  太字の英数字だけ（strong を書くと同じ太さに戻る。instrument で Instrument Sans SemiBold）
+%%     値は light・demilight・regular・medium・bold
+%%   saiku={ivory/weight=light} で1枚だけ、本文の \saikusetup で以降（グループの中）だけ替わる。
+%%   字の一部は \saikuweight{<太さ>}・\saikutextweight{<太さ>}{<字>}
+%%
+%% どこも Noto Sans JP で、英数字も同じ書体（公式の強調と価格は 600 だが、600 の静的な書体はないので Bold）。
+%% light の太字の英数字だけは Instrument Sans SemiBold にして、「47 ms」のような独立した値を目立たせる。
+%% 大きさは和文が .96 倍（英語版の紙面と字の見かけの大きさがそろう）。英数字は regular で .96、light で 1
+%% （見出しは 1.04。細い数字は同じ大きさだと小さく見える）。字間は jfm-saikuivory.lua で、字の左右の余白を
+%% 本文 .08 em・見出し .06 em まで詰める（FontFace と太字には RawFeature でしか渡らない。縦組みの書体にも
+%% 渡るので、そちらは ujisv に戻す）
+%% Noto Sans JP に斜体はないので、英数字の斜体は傾けて作る
+%% -locl: Noto Sans JP は欧文の中の数字を別の番号の字（形は同じ）に替える。その字は PDF に全角の数字
+%% として記録され、検索・コピー・PPTX への書き出しで「２７」になるので、替えずに使う
+%% weights は *-Medium と書かず名前で書く。利用者が書体の名前だけを替えたら、その書体自身で組む
+%% ---------------------------------------------------------------------------
+\ExplSyntaxOn
+\clist_map_inline:nn { text , title , label , strong , strong_latin , scale , title_scale }
+  {
+    \tl_new:c { l__saikuivory_w_#1_tl }
+    \exp_args:Nc \saiku_register_state:N { l__saikuivory_w_#1_tl }
+  }
+\msg_new:nnn { saiku } { ivory-weight }
+  { Unknown~value~'#1'~in~ivory/weight.~Use~light~or~regular~for~the~whole~set,~or~
+    text,~title,~label,~strong,~strong-latin~=~light|demilight|regular|medium|bold. }
+\msg_new:nnn { saiku } { ivory-weight-font }
+  { ivory/weight:~the~font~'#1'~is~not~installed.~'#2'~is~used~instead. }
+\prop_const_from_keyval:Nn \c__saikuivory_faces_prop
+  { light = Light , demilight = DemiLight , regular = Regular , medium = Medium , bold = Bold }
+%% 組: 本文、見出し、ラベル、強調、強調の英数字、英数字の倍率（本文、見出し）
+\cs_new_protected:Npn \__saikuivory_preset:nnnnnnn #1#2#3#4#5#6#7
+  {
+    \tl_set:Nn \l__saikuivory_w_text_tl {#1}
+    \tl_set:Nn \l__saikuivory_w_title_tl {#2}
+    \tl_set:Nn \l__saikuivory_w_label_tl {#3}
+    \tl_set:Nn \l__saikuivory_w_strong_tl {#4}
+    \tl_set:Nn \l__saikuivory_w_strong_latin_tl {#5}
+    \tl_set:Nn \l__saikuivory_w_scale_tl {#6}
+    \tl_set:Nn \l__saikuivory_w_title_scale_tl {#7}
+  }
+\cs_new_protected:Npn \__saikuivory_preset_regular:
+  { \__saikuivory_preset:nnnnnnn { regular } { medium } { medium } { bold } { bold } { .96 } { .96 } }
+\cs_new_protected:Npn \__saikuivory_preset_light:
+  { \__saikuivory_preset:nnnnnnn { light } { light } { regular } { regular } { instrument } { 1 } { 1.04 } }
+%% 場所 #1 の太さを #2 にする（知らない名前なら変えない）
+\cs_new_protected:Npn \__saikuivory_weight_set:nn #1#2
+  {
+    \prop_if_in:NnTF \c__saikuivory_faces_prop {#2}
+      { \tl_set:cn { l__saikuivory_w_#1_tl } {#2} }
+      { \msg_error:nnn { saiku } { ivory-weight } {#2} }
+  }
+\cs_generate_variant:Nn \__saikuivory_weight_set:nn { ne }
+\keys_define:nn { saiku / ivory / weight }
+  {
+    regular .code:n = \__saikuivory_preset_regular: , regular .value_forbidden:n = true ,
+    light   .code:n = \__saikuivory_preset_light: ,   light .value_forbidden:n = true ,
+    text    .code:n = \__saikuivory_weight_set:ne { text } {#1} ,
+    title   .code:n = \__saikuivory_weight_set:ne { title } {#1} ,
+    label   .code:n = \__saikuivory_weight_set:ne { label } {#1} ,
+    strong  .code:n =
+      \__saikuivory_weight_set:ne { strong } {#1}
+      \tl_set_eq:NN \l__saikuivory_w_strong_latin_tl \l__saikuivory_w_strong_tl ,
+    strong-latin .code:n =
+      \str_if_eq:eeTF {#1} { instrument }
+        { \tl_set:Nn \l__saikuivory_w_strong_latin_tl { instrument } }
+        { \__saikuivory_weight_set:ne { strong_latin } {#1} } ,
+    unknown .code:n = \msg_error:nne { saiku } { ivory-weight } { \l_keys_key_str } ,
+  }
+%% ivory のキー（title-size は見出しのところで足す）
+\keys_define:nn { saiku } { ivory .code:n = \keys_set:nn { saiku / ivory } {#1} }
+\keys_define:nn { saiku / ivory }
+  {
+    weight .code:n =
+      \keys_set:ne { saiku / ivory / weight } {#1}
+      \__saikuivory_check:nn { light } { NotoSansJP-Light }
+      \__saikuivory_check:nn { demilight } { NotoSansJP-DemiLight }
+      \__saikuivory_check:nn { instrument } { InstrumentSans-SemiBold }
+      \saiku_font_set_update:ne { ja } { \__saikuivory_ja_set: } ,
+  }
+\cs_generate_variant:Nn \keys_set:nn { ne }
+
+%% 太さの名前 → 書体の名前。入っていない書体は使わない（Light と DemiLight は、使うときだけ要る）
+\prop_new:N \g__saikuivory_found_prop
+\cs_new_protected:Npn \__saikuivory_find:nn #1#2   % 名前、代わり
+  {
+    \IfFontExistsTF { #1.otf }
+      { \prop_gput:Nnn \g__saikuivory_found_prop {#1} {#1} }
+      { \prop_gput:Nnn \g__saikuivory_found_prop {#1} {#2} }
+  }
+%% 選んだ太さの書体が入っていなければ知らせる
+\cs_new_protected:Npn \__saikuivory_check:nn #1#2
+  {
+    \bool_lazy_and:nnT
+      { ! \str_if_eq_p:ee {#2} { \prop_item:Nn \g__saikuivory_found_prop {#2} } }
+      {
+        \clist_if_in_p:en
+          {
+            \l__saikuivory_w_text_tl , \l__saikuivory_w_title_tl , \l__saikuivory_w_label_tl ,
+            \l__saikuivory_w_strong_tl , \l__saikuivory_w_strong_latin_tl
+          }
+          {#1}
+      }
+      { \msg_warning:nnne { saiku } { ivory-weight-font } {#2} { \prop_item:Nn \g__saikuivory_found_prop {#2} } }
+  }
+\__saikuivory_find:nn { NotoSansJP-Light } { NotoSansJP-Regular }
+\__saikuivory_find:nn { NotoSansJP-DemiLight } { NotoSansJP-Regular }
+\__saikuivory_find:nn { InstrumentSans-SemiBold } { NotoSansJP-Medium }
+\cs_new:Npn \__saikuivory_noto:n #1
+  {
+    \str_case:nnF {#1}
+      {
+        { light }     { \prop_item:Nn \g__saikuivory_found_prop { NotoSansJP-Light } }
+        { demilight } { \prop_item:Nn \g__saikuivory_found_prop { NotoSansJP-DemiLight } }
+      }
+      { NotoSansJP- \prop_item:Nn \c__saikuivory_faces_prop {#1} }
+  }
+\cs_generate_variant:Nn \__saikuivory_noto:n { V }
+%% 和文の字間の表の名前（書体と同じ太さ）
+\cs_new:Npn \__saikuivory_jfm:nn #1#2
+  { RawFeature = { jfm = saikuivory / { #1 #2 } } }
+\cs_generate_variant:Nn \__saikuivory_jfm:nn { V }
+%% weights の1項目: 名前、太さ、見出し用か（空か ,heading）、英数字の倍率
+\cs_new:Npn \__saikuivory_face:nnnn #1#2#3#4
+  {
+    #1 = { latin = \__saikuivory_noto:n {#2} , latin-options = { Scale = #4 } ,
+           ja = \__saikuivory_noto:n {#2} , ja-options = { \__saikuivory_jfm:nn {#2} {#3} } } ,
+  }
+\cs_generate_variant:Nn \__saikuivory_face:nnnn { nVnV , nnnV }
+%% 強調の英数字の書体とオプション
+\cs_new:Npn \__saikuivory_strong_latin:
+  {
+    \str_if_eq:VnTF \l__saikuivory_w_strong_latin_tl { instrument }
+      { \prop_item:Nn \g__saikuivory_found_prop { InstrumentSans-SemiBold } }
+      { \__saikuivory_noto:V \l__saikuivory_w_strong_latin_tl }
+  }
+\cs_new:Npn \__saikuivory_strong_features:
+  { \str_if_eq:VnT \l__saikuivory_w_strong_latin_tl { instrument } { FakeStretch = 1.06 } }
+\cs_new:Npn \__saikuivory_slanted:nn #1#2
+  { FontFace = {#1} { it } { Font = \__saikuivory_noto:n {#2} , FakeSlant = .18 } , }
+%% serif と sans の中身（同じ）
+\cs_new:Npn \__saikuivory_ja_role:
+  {
+    latin = NotoSansJP ,
+    latin-options =
+      {
+        Extension = .otf , Scale = \l__saikuivory_w_scale_tl , RawFeature = { -locl } ,
+        UprightFont = \__saikuivory_noto:V \l__saikuivory_w_text_tl ,
+        BoldFont = \__saikuivory_strong_latin: , BoldFeatures = { \__saikuivory_strong_features: } ,
+        ItalicFont = \__saikuivory_noto:V \l__saikuivory_w_text_tl , ItalicFeatures = { FakeSlant = .18 } ,
+        BoldItalicFont = \__saikuivory_strong_latin: ,
+        BoldItalicFeatures = { \__saikuivory_strong_features: , FakeSlant = .18 } ,
+        \__saikuivory_slanted:nn { l } { light }
+        \__saikuivory_slanted:nn { sl } { demilight }
+        \__saikuivory_slanted:nn { abs-regular } { regular }
+        \__saikuivory_slanted:nn { mb } { medium }
+        \__saikuivory_slanted:nn { abs-bold } { bold }
+      } ,
+    ja = NotoSansJP ,
+    ja-options =
+      {
+        Extension = .otf , Scale = .96 ,
+        YokoFeatures = { JFM = saikuivory / { \l__saikuivory_w_text_tl } } ,
+        TateFeatures = { RawFeature = { jfm = ujisv } } ,
+        UprightFont = \__saikuivory_noto:V \l__saikuivory_w_text_tl ,
+        BoldFont = \__saikuivory_noto:V \l__saikuivory_w_strong_tl ,
+        BoldFeatures = { \__saikuivory_jfm:Vn \l__saikuivory_w_strong_tl { } } ,
+      } ,
+    weights =
+      {
+        %% どの太さの設定でも、名前どおりの太さになるもの（\saikuweight で使う）。heavy は Bold
+        \__saikuivory_face:nnnV { light }       { light }     { } \l__saikuivory_w_scale_tl
+        \__saikuivory_face:nnnV { demilight }   { demilight } { } \l__saikuivory_w_scale_tl
+        \__saikuivory_face:nnnV { abs-regular } { regular }   { } \l__saikuivory_w_scale_tl
+        \__saikuivory_face:nnnV { medium }      { medium }    { } \l__saikuivory_w_scale_tl
+        \__saikuivory_face:nnnV { abs-bold }    { bold }      { } \l__saikuivory_w_scale_tl
+        \__saikuivory_face:nnnV { heavy }       { bold }      { } \l__saikuivory_w_scale_tl
+        \__saikuivory_face:nnnV { light-heading }     { light }     { , heading } \l__saikuivory_w_title_scale_tl
+        \__saikuivory_face:nnnV { demilight-heading } { demilight } { , heading } \l__saikuivory_w_title_scale_tl
+        \__saikuivory_face:nnnV { regular-heading }   { regular }   { , heading } \l__saikuivory_w_title_scale_tl
+        \__saikuivory_face:nnnV { medium-heading }    { medium }    { , heading } \l__saikuivory_w_title_scale_tl
+        \__saikuivory_face:nnnV { bold-heading }      { bold }      { , heading } \l__saikuivory_w_title_scale_tl
+        %% 太さの設定で替わるもの（look の部品が \saikuivory@weight で使う）
+        \__saikuivory_face:nVnV { title-heading } \l__saikuivory_w_title_tl  { , heading } \l__saikuivory_w_title_scale_tl
+        \__saikuivory_face:nVnV { lead-heading }  \l__saikuivory_w_strong_tl { , heading } \l__saikuivory_w_title_scale_tl
+        \__saikuivory_face:nVnV { lead }          \l__saikuivory_w_strong_tl { , heading } \l__saikuivory_w_title_scale_tl
+        \__saikuivory_face:nVnV { label }         \l__saikuivory_w_label_tl  { } \l__saikuivory_w_scale_tl
+      } ,
+  }
+%% 等幅の英数字と並ぶ和文は、太さの設定によらず Regular（JetBrains Mono Regular と太さがそろう）
+\cs_new:Npn \__saikuivory_ja_set:
+  {
+    sans  = { \__saikuivory_ja_role: } ,
+    serif = { \__saikuivory_ja_role: } ,
+    mono  =
+      {
+        latin = JetBrainsMono ,
+        latin-options = { Extension = .otf , UprightFont = *-Regular , BoldFont = *-Bold } ,
+        ja = NotoSansJP ,
+        ja-options =
+          {
+            Extension = .otf , Scale = .96 , YokoFeatures = { JFM = saikuivory/{regular} } ,
+            TateFeatures = { RawFeature = { jfm = ujisv } } ,
+            UprightFont = *-Regular , BoldFont = *-Medium , BoldFeatures = { \__saikuivory_jfm:nn { medium } { } } ,
+          } ,
+        weights =
+          {
+            light  = { latin = JetBrainsMono-Light , ja = \__saikuivory_noto:n { light } ,
+                       ja-options = { \__saikuivory_jfm:nn { light } { } } } ,
+            medium = { latin = JetBrainsMono-Medium , ja = NotoSansJP-Medium ,
+                       ja-options = { \__saikuivory_jfm:nn { medium } { } } } ,
+          } ,
+      } ,
+  }
+\__saikuivory_preset_regular:
+\saiku_font_set_update:ne { ja } { \__saikuivory_ja_set: }
+\ExplSyntaxOff
+
+%% ---------------------------------------------------------------------------
 %% 寸法・書体
 %% ---------------------------------------------------------------------------
 \saikusetup{
   geometry = { margin = 72, head = 48, foot = 56, title-gap = 40, valign = middle },
   font = {
     preset = none,
-    sans  = { latin = InstrumentSans,
-              latin-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-SemiBold,
-                                ItalicFont = *-Italic, BoldItalicFont = *-SemiBoldItalic,
-                                FakeStretch = 1.06 },
-              %% 和文の太字は Medium（Bold は欧文の SemiBold より重く見える）
-              ja = NotoSansJP, ja-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-Medium },
-              weights = { medium = { latin = *-Medium, ja = *-Medium },
-                          heavy  = { latin = *-Bold,   ja = *-Bold },
-                          %% 大きな見出しのゴシック: 和文は公式の普段の太さ（Noto Sans JP Regular。claude.com/ja の本文、
-                          %% 展示のカード、登壇者カード）。欧文も Regular（Medium だと数字だけ太く見えた）
-                          lead   = { latin = *-Regular, ja = *-Regular } } },
-    serif = { latin = Heuristica,
-              latin-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-Bold,
-                                ItalicFont = *-Italic, BoldItalicFont = *-BoldItalic },
-              %% 和文は明朝（原ノ味明朝 = Noto Serif JP。Anthropic Serif と線の太さの比が同じ 0.48）
-              ja = HaranoAjiMincho, ja-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-SemiBold },
-              weights = { medium = { latin = *-Regular, ja = *-Medium } } },
-    mono  = { latin = JetBrainsMono,
-              latin-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-Bold },
-              ja = NotoSansJP, ja-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-Bold } },
+    %% 書体は主な文字（font/script）で替わる。欧文の資料（script=latin）は Heuristica と Instrument Sans、
+    %% 和文の資料（ja。既定）の組は、上で太さの設定（ivory/weight）から作った
+    by-script = {
+      latin = {
+        sans  = { latin = InstrumentSans,
+                  latin-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-SemiBold,
+                                    ItalicFont = *-Italic, BoldItalicFont = *-SemiBoldItalic,
+                                    FakeStretch = 1.06 },
+                  %% 和文の太字は Medium（Bold は欧文の SemiBold より重く見える）
+                  ja = NotoSansJP, ja-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-Medium },
+                  weights = { medium = { latin = *-Medium, ja = *-Medium },
+                              heavy  = { latin = *-Bold,   ja = *-Bold },
+                              %% 大きな見出しのゴシック: 和文は公式の普段の太さ（Noto Sans JP Regular。claude.com/ja の本文、
+                              %% 展示のカード、登壇者カード）。欧文も Regular（Medium だと数字だけ太く見えた）
+                              lead   = { latin = *-Regular, ja = *-Regular } } },
+        serif = { latin = Heuristica,
+                  latin-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-Bold,
+                                    ItalicFont = *-Italic, BoldItalicFont = *-BoldItalic },
+                  %% 和文は明朝（原ノ味明朝 = Noto Serif JP。Anthropic Serif と線の太さの比が同じ 0.48）
+                  ja = HaranoAjiMincho, ja-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-SemiBold },
+                  weights = { medium = { latin = *-Regular, ja = *-Medium } } },
+        mono  = { latin = JetBrainsMono,
+                  latin-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-Bold },
+                  ja = NotoSansJP, ja-options = { Extension = .otf, UprightFont = *-Regular, BoldFont = *-Bold } },
+      },
+    },
     text  = serif,
     math  = latinmodern-math.otf,
     size  = 24,
@@ -162,8 +394,45 @@
   color = { palette = ivory },
 }
 
-%% サンセリフで始める見出しの型（「\lead{Auto mode:} a safer way …」）
-\newcommand\lead[1]{{\sffamily\saikuweight{lead}#1}}
+%% 字間の表（jfm-saikuivory.lua）が決める和文の間と和欧の間を使い、「27%減」の % の後ろにも間を入れる。
+%% 今の書体の組が ja のときだけ。利用者が \ltjsetparameter で替えた値はそのまま残す
+\ExplSyntaxOn
+\tl_const:Ne \c__saikuivory_kanjiskip_tl  { \ltjgetparameter { kanjiskip } }
+\tl_const:Ne \c__saikuivory_xkanjiskip_tl { \ltjgetparameter { xkanjiskip } }
+\tl_const:Ne \c__saikuivory_percent_tl { \ltjgetparameter { alxspmode } { `\% } }
+\AddToHook { begindocument }
+  {
+    \str_if_eq:VnT \g__saiku_font_set_now_tl { ja }
+      {
+        \str_if_eq:eeT { \ltjgetparameter { kanjiskip } } { \c__saikuivory_kanjiskip_tl }
+          { \ltjsetparameter { kanjiskip = \maxdimen } }
+        \str_if_eq:eeT { \ltjgetparameter { xkanjiskip } } { \c__saikuivory_xkanjiskip_tl }
+          { \ltjsetparameter { xkanjiskip = \maxdimen } }
+        \str_if_eq:eeT { \ltjgetparameter { alxspmode } { `\% } } { \c__saikuivory_percent_tl }
+          { \ltjsetparameter { alxspmode = { `\% , allow } } }
+      }
+  }
+\ExplSyntaxOff
+
+%% \saikuivory@weight{<太さ>}[<無いときの太さ>]: 今の欧文の書体にその太さがあるときだけ切り替える
+%% （ja の組だけが持つ title-heading・label・lead-heading・abs-regular に使う。利用者が書体や weights を替えたときも警告を出さない）
+\makeatletter
+\NewDocumentCommand\saikuivory@weight{mO{}}{%
+  \ifcsname TU/\f@family/#1/n\endcsname\saikuweight{#1}\else
+    \if\relax\detokenize{#2}\relax\else\saikuweight{#2}\fi\fi}
+%% 見出しの太さと、ラベルの太さ（ivory/weight の title と label）。自分のテンプレートの中でも使える
+%% 見出しの中の太字は、行の深さが 0 の見出し用の字にする（本文用の太字だと、見出しの下が 0.2 字下がる）
+\newcommand\saikuivorytitleweight{%
+  \saikuivory@weight{title-heading}[medium]%
+  \ifcsname TU/\f@family/lead-heading/n\endcsname
+    \protected\def\bfseries{\saikuivory@weight{lead-heading}[bold]}\fi}
+\newcommand\saikuivorylabelweight{\saikuivory@weight{label}[medium]}
+\makeatother
+
+%% サンセリフで始める見出しの型（「\lead{Auto mode:} a safer way …」）。和文の資料では太い字になる
+\makeatletter
+\newcommand\lead[1]{{\sffamily\saikuivory@weight{lead-heading}[lead]#1}}
+\makeatother
 %% 字間を広げた大文字（扉の日付は .12em）
 \newcommand\saikucaps[2][12]{{\addfontfeatures{LetterSpace=#1}\MakeUppercase{#2}}}
 %% 2桁の番号
@@ -276,7 +545,6 @@
 \tl_new:N \l__saikuivory_title_size_tl
 \tl_set:Nn \l__saikuivory_title_size_tl { auto }
 \saiku_register_state:N \l__saikuivory_title_size_tl
-\keys_define:nn { saiku } { ivory .code:n = \keys_set:nn { saiku / ivory } {#1} }
 \keys_define:nn { saiku / ivory }
   { title-size .tl_set:N = \l__saikuivory_title_size_tl }
 %% \saikuivory@titlesize{<型の大きさ>}{<一段下>}{<行送りの倍率>}（見出しの title-font の最後に書く。
@@ -300,8 +568,8 @@
 \saikuNewHeadingStyle{ivory}{
   layout = left, eyebrow = \saikuivoryeyebrow, decorations = {navrule}, max-lines = 1,
   eyebrow-gap = 32, subtitle-gap = 14,
-  title-font = \rmfamily\saikuweight{medium}\addfontfeatures{LetterSpace=-1}\saikuivory@titlesize{44}{36}{1.2}, title-color = ink,
-  eyebrow-font = \sffamily\saikufontsize{17}[1.3], eyebrow-color = ink,
+  title-font = \rmfamily\saikuivorytitleweight\addfontfeatures{LetterSpace=-1}\saikuivory@titlesize{44}{36}{1.2}, title-color = ink,
+  eyebrow-font = \sffamily\saikuivory@weight{abs-regular}\saikufontsize{17}[1.3], eyebrow-color = ink,
   subtitle-font = \normalfont\saikufontsize{22}[1.45], subtitle-color = body,
 }
 %% ivory-sans: 記事タイトル（Sans 700、本文の 2.1 倍、行送り 1.14）+ 右のメタ情報。
@@ -310,14 +578,14 @@
 \saikuNewHeadingStyle{ivory-sans}{
   layout = left, eyebrow = {}, decorations = {metalist}, padding = {right=290}, height = 104, max-lines = 1,
   subtitle-gap = 18,
-  title-font = \sffamily\saikuweight{lead}\saikuivory@titlesize{46}{38}{1.14}, title-color = ink,
+  title-font = \sffamily\saikuivory@weight{title-heading}[lead]\saikuivory@titlesize{46}{38}{1.14}, title-color = ink,
   subtitle-font = \rmfamily\saikufontsize{26}[1.4], subtitle-color = ink,
 }
 %% ivory-bar: 一覧ページの帯 + セリフの見出し
 \saikuNewHeadingStyle{ivory-bar}{
   layout = left, eyebrow = \saikuivorybar, decorations = {labelbar}, meta = {}, max-lines = 1,
   eyebrow-gap = 50, subtitle-gap = 14,
-  title-font = \rmfamily\saikuweight{medium}\addfontfeatures{LetterSpace=-1}\saikuivory@titlesize{44}{36}{1.2}, title-color = ink,
+  title-font = \rmfamily\saikuivorytitleweight\addfontfeatures{LetterSpace=-1}\saikuivory@titlesize{44}{36}{1.2}, title-color = ink,
   eyebrow-font = \sffamily\bfseries\saikufontsize{17}[1.3], eyebrow-color = ink,
   subtitle-font = \normalfont\saikufontsize{22}[1.45], subtitle-color = body,
 }
@@ -326,21 +594,21 @@
 %%              ivory のまま小見出しだけ消すなら saiku={heading/eyebrow={}}（罫線も消える）
 \saikuNewHeadingStyle{ivory-title}{
   layout = left, eyebrow = {}, decorations = {}, max-lines = 1, subtitle-gap = 14,
-  title-font = \rmfamily\saikuweight{medium}\addfontfeatures{LetterSpace=-1}\saikuivory@titlesize{44}{36}{1.2}, title-color = ink,
+  title-font = \rmfamily\saikuivorytitleweight\addfontfeatures{LetterSpace=-1}\saikuivory@titlesize{44}{36}{1.2}, title-color = ink,
   subtitle-font = \normalfont\saikufontsize{22}[1.45], subtitle-color = body,
 }
 \makeatother
 %% lede: トップの宣言文（Sans 600 の導入 + Serif 400 の続き、字間 -0.01em）
 \saikuNewHeadingStyle{lede}{
   layout = left, eyebrow = {}, decorations = {}, padding = {top=24, right=120}, max-lines = 2,
-  title-font = \rmfamily\saikuweight{medium}\addfontfeatures{LetterSpace=-1}\saikufontsize{56}[1.22], title-color = ink,
+  title-font = \rmfamily\saikuivorytitleweight\addfontfeatures{LetterSpace=-1}\saikufontsize{56}[1.22], title-color = ink,
   subtitle-font = \normalfont\saikufontsize{24}[1.45], subtitle-color = body,
 }
 %% statement: 発表扉。字間 .12em の大文字の小見出し、大きなセリフ、地平線
 \saikuNewHeadingStyle{statement}{
   layout = statement, eyebrow = {}, decorations = {horizon}, max-lines = 2,
-  title-font = \rmfamily\saikuweight{medium}\addfontfeatures{LetterSpace=-1}\saikufontsize{62}[1.15], title-color = herofg,
-  eyebrow-font = \sffamily\saikuweight{medium}\saikufontsize{17}[1], eyebrow-color = herofg,
+  title-font = \rmfamily\saikuivorytitleweight\addfontfeatures{LetterSpace=-1}\saikufontsize{62}[1.15], title-color = herofg,
+  eyebrow-font = \sffamily\saikuivorylabelweight\saikufontsize{17}[1], eyebrow-color = herofg,
   subtitle-font = \normalfont\saikufontsize{24}[1.45], subtitle-color = herofg,
 }
 \saikusetup{heading/style=ivory}
@@ -422,10 +690,10 @@
     \node[inner sep=0pt, minimum width=\paperwidth, minimum height=\paperheight, anchor=north west]
       (page) at (0pt,0pt) {};
     \saikuivoryhorizon{120\saikuunit}{2400\saikuunit}
-    \node[anchor=south, inner sep=0pt, text=herofg, font={\sffamily\saikuweight{medium}\saikufontsize{17}[1]}]
+    \node[anchor=south, inner sep=0pt, text=herofg, font={\sffamily\saikuivorylabelweight\saikufontsize{17}[1]}]
       (saiku date) at ($(page.north)+(0,-150\saikuunit)$) {\saikucaps{\insertdate}};
     \node[anchor=north, inner sep=0pt, text width=780\saikuunit, align=center, text=herofg,
-          font={\rmfamily\saikuweight{medium}\addfontfeatures{LetterSpace=-1}\saikufontsize{62}[1.1]}]
+          font={\rmfamily\saikuivorytitleweight\addfontfeatures{LetterSpace=-1}\saikufontsize{62}[1.1]}]
       (saiku title) at ([yshift=-30\saikuunit]saiku date.south) {\inserttitle};
     \node[anchor=north, inner sep=0pt, text width=640\saikuunit, align=center, text=herofg,
           font={\normalfont\saikufontsize{24}[1.4]}]
@@ -447,7 +715,7 @@
       at (\beamer@leftmargin,-48\saikuunit) {\insertinstitute};
     \node[anchor=west, inner sep=0pt, text=ink, align=left,
           text width=\dimexpr\paperwidth-\beamer@leftmargin-\beamer@rightmargin-\wd\saikuivory@graphicbox-48\saikuunit\relax,
-          font={\rmfamily\saikuweight{medium}\saikuphrasebreak\saikuivory@nohyphen\saikufontsize{68}[1.12]}]
+          font={\rmfamily\saikuivorytitleweight\saikuphrasebreak\saikuivory@nohyphen\saikufontsize{68}[1.12]}]
       at (\beamer@leftmargin,-.5\paperheight) {\inserttitle
         \ifx\insertsubtitle\@empty\else\par\vspace{24\saikuunit}{\normalfont\saikufontsize{24}[1.45]\insertsubtitle}\fi};
     \node[anchor=south west, inner sep=0pt, text=ink, font={\ttfamily\saikufontsize{18}[1.2]}]
@@ -494,7 +762,7 @@
     \fi
   \else\saikuivory@todim\saikuivory@doorwd\saikuivory@doorwidth\fi
   \saikuivory@fit{\saikuivory@doorwd}{2}{64,56,48}%
-    {\rmfamily\saikuweight{medium}\saikuphrasebreak\saikuivory@nohyphen\expandafter\saikufontsize\expandafter{\saikuivory@size}[1.12]}{\saikuivory@doortext}%
+    {\rmfamily\saikuivorytitleweight\saikuphrasebreak\saikuivory@nohyphen\expandafter\saikufontsize\expandafter{\saikuivory@size}[1.12]}{\saikuivory@doortext}%
   \ifnum\saikuivory@lines>2
     \PackageWarning{saiku-look-ivory}{章の扉の題が \the\saikuivory@lines\space 行になります。
       短くするか、\string\saikusectionart[title-width=…] で幅を広げてください}%
@@ -511,7 +779,7 @@
     \node[anchor=north west, inner sep=0pt, text=ink, font={\ttfamily\saikufontsize{20}[1.2]}]
       (saiku num) at (\beamer@leftmargin,-96\saikuunit) {\saikutwodigits{\insertsectionnumber}};
     \node[anchor=west, inner sep=0pt, text=ink, align=flush left, text width=\saikuivory@doorwd,
-          font={\rmfamily\saikuweight{medium}\saikuphrasebreak\saikuivory@nohyphen\expandafter\saikufontsize\expandafter{\saikuivory@fitsize}[1.12]}]
+          font={\rmfamily\saikuivorytitleweight\saikuphrasebreak\saikuivory@nohyphen\expandafter\saikufontsize\expandafter{\saikuivory@fitsize}[1.12]}]
       at (\beamer@leftmargin,-96\saikuunit-0.5*\saikuivory@side) {\saikuivory@doortext};
   }%
   \global\let\saikuivory@doortitle\@empty}
@@ -597,7 +865,7 @@
 \newcommand\saikuivory@photoframe[1]{\begin{frame}[plain, saiku={#1}]\end{frame}}
 %% 題と本文（題のあと本文があれば 24 空ける）
 \newcommand\saikuivory@phototext[2]{%
-  {\rmfamily\saikuweight{medium}\saikuphrasebreak\saikuivory@nohyphen
+  {\rmfamily\saikuivorytitleweight\saikuphrasebreak\saikuivory@nohyphen
    \expandafter\saikufontsize\expandafter{\saikuivory@ph@size}[\saikuivory@ph@lead]#1\par}%
   \ifblank{#2}{}{\vspace{\saikugap}{\normalfont\saikufontsize{24}[1.5]#2\par}}}
 %% 型ごとの既定（字の色・題の大きさと行送り・幅）と描き方。#1 画像、#2 題と本文
@@ -661,7 +929,7 @@
 \saikuNewInlineBox{\badge}{
   boxrule=0pt, arc=4\saikuunit, colback=ink, colupper=surface,
   left=9\saikuunit, right=9\saikuunit, top=2\saikuunit, bottom=2\saikuunit,
-  fontupper=\sffamily\saikuweight{medium}\saikufontsize{14}[1.2]\addfontfeatures{LetterSpace=1.8},
+  fontupper=\sffamily\saikuivorylabelweight\saikufontsize{14}[1.2]\addfontfeatures{LetterSpace=1.8},
 }
 %% ボタン（medium: 角丸 10、内余白 12/24、矢印の側 20、文字 17px）。
 %% 既定は secondary（地 #E8E6DC、文字 #30302E、枠 #DEDCD1）。\button[primary]{…} で墨の地
@@ -722,7 +990,7 @@
       \stepcounter{saikuagenda}%
       \noindent{\color{line}\rule{\linewidth}{1\saikuunit}}\par\nointerlineskip\vspace{16\saikuunit}%
       \noindent\hbox to\linewidth{\hbox to 72\saikuunit{\ttfamily\saikufontsize{20}[1.2]\saikutwodigits{\value{saikuagenda}}\hss}%
-        {\rmfamily\saikuweight{medium}\saikufontsize{30}[1.2]\saikuitem}\hss}\par\nointerlineskip\vspace{16\saikuunit}}%
+        {\rmfamily\saikuivorytitleweight\saikufontsize{30}[1.2]\saikuitem}\hss}\par\nointerlineskip\vspace{16\saikuunit}}%
     \noindent{\color{line}\rule{\linewidth}{1\saikuunit}}%
   \end{minipage}}
 
@@ -762,7 +1030,7 @@
   halign=flush left,
   frame empty, interior empty, boxrule=0pt, arc=0pt, borderline north={1\saikuunit}{0pt}{line},
   left=0pt, right=0pt, top=24\saikuunit, bottom=0pt,
-  fonttitle=\rmfamily\saikuweight{medium}\saikufontsize{30}[1.25], coltitle=ink,
+  fonttitle=\rmfamily\saikuivorytitleweight\saikufontsize{30}[1.25], coltitle=ink,
   attach title to upper={\par\vspace{12\saikuunit}},
   before upper pre={{\ttfamily\saikufontsize{16}\addfontfeatures{LetterSpace=4}\color{ink}\saikutwodigits{\value{tcb@cnt@step}}}\par\vspace{10\saikuunit}},
   fontupper=\normalfont\saikufontsize{20}[1.55], colupper=body,
@@ -922,6 +1190,8 @@
 %% 横の目盛線だけ（#DEDCD1）、目盛の刻みは付けない。線は 2.5、点は白抜きの縁つき。凡例は置かず、
 %% 系列名は線の右端に同じ色の太字で書く（\addplot[saiku series=clay] … \saikuendlabel{名前};）。
 %% 主役の系列だけ彩度の高い色（clay か chartorange）、比べる相手は chartgray
+\makeatletter
+\newcommand\saikuivory@tickfont{\sffamily\saikuivory@weight{abs-regular}\saikufontsize{18}[1.2]}
 \pgfplotsset{
   saiku chart/.style = {
     scale only axis, clip = false,
@@ -931,7 +1201,7 @@
     %% 目盛の字も余白（inner sep）なしにして、軸との間は ticklabel shift の 10 だけにする。
     %% y の目盛の字の左端が図の墨の左端になるので、本文の左端にそろえられる
     %% 千の位の区切りは5桁から（1000 はそのまま、10,000 は区切る）
-    tick label style = {font=\sffamily\saikufontsize{18}[1.2], text=body, inner sep=0pt,
+    tick label style = {font=\saikuivory@tickfont, text=body, inner sep=0pt,
       /pgf/number format/assume math mode=true, /pgf/number format/1000 sep={,},
       /pgf/number format/min exponent for 1000 sep=4},
     xticklabel shift = 10\saikuunit, yticklabel shift = 10\saikuunit,
@@ -944,6 +1214,7 @@
   saiku series/.style = {color=#1, mark=*, mark size=5\saikuunit,
     mark options = {fill=#1, draw=surface, line width=2\saikuunit, solid}},
 }
+\makeatother
 \newcommand\saikuendlabel[1]{node[pos=1, anchor=west, xshift=12\saikuunit, inner sep=0pt,
   font={\sffamily\bfseries\saikufontsize{18}[1.2]}] {#1}}
 %% saikubars  比較の横棒（発表画像の「2つの値を横棒で比べる」形）。項目の名前を棒の上に、値を棒の右に置く
@@ -1075,21 +1346,30 @@
   colsep = 0pt, rowsep = 10\saikuunit, hline{2-Y} = {1\saikuunit, line},
   cells = {font=\sffamily\saikufontsize{20}[1.3], fg=ink, valign=m},
   row{1} = {font=\rmfamily\saikufontsize{22}[1.25]},
-  column{1} = {font=\sffamily\saikuweight{medium}\saikufontsize{20}[1.3]},
+  column{1} = {font=\sffamily\saikuivorylabelweight\saikufontsize{20}[1.3]},
 }
-%% 塗りはセルの内側に 6 / 3 単位あけて描く（囲み線や罫線に触れないように）
+%% 塗りは、セルの上下左右の端から 8 単位ずつあけて描く。セルの高さは中の字ではなく、表の外の字の行送り
+%% （tabularray が全部のセルに入れる支柱 \strutbox）で決まるので、塗りの上下もそこから決める
 \NewTableCommand\win{\SetCell{cmd=\saikuivory@benchfill{benchwin}}}
 \NewTableCommand\rival{\SetCell{cmd=\saikuivory@benchfill{benchrival}}}
 \ExplSyntaxOn
 \keys_define:nn { saiku / bench }
   {
-    hero .int_set:N = \l__saikuivory_bench_hero_int , hero .initial:n = 2 ,
+    %% 囲みは、見せたい列を書いたときだけ付ける（1 か none なら囲みなし）
+    hero .code:n =
+      \str_if_eq:nnTF {#1} { none }
+        { \int_set:Nn \l__saikuivory_bench_hero_int { 1 } }
+        { \int_set:Nn \l__saikuivory_bench_hero_int {#1} } ,
     head .fp_set:N  = \l__saikuivory_bench_head_fp  , head .initial:n = .34 ,
   }
 \int_new:N \l__saikuivory_bench_cols_int
+\int_new:N \l__saikuivory_bench_hero_int
+\int_set:Nn \l__saikuivory_bench_hero_int { 1 }
 \dim_new:N \l__saikuivory_bench_head_dim
 \dim_new:N \l__saikuivory_bench_col_dim
 \dim_new:N \l__saikuivory_bench_x_dim
+\dim_new:N \l__saikuivory_bench_ht_dim
+\dim_new:N \l__saikuivory_bench_dp_dim
 \box_new:N \l__saikuivory_bench_box
 \seq_new:N \l__saikuivory_bench_rows_seq
 \tl_new:N \l__saikuivory_bench_first_tl
@@ -1101,11 +1381,13 @@
       {
         \begin{tikzpicture}[overlay]
           \fill [ #1 , rounded~corners = 3\saikuunit ]
-            ( \dim_eval:n { ( \box_wd:N \l_tmpa_box - \l__saikuivory_bench_col_dim ) / 2 + 6\saikuunit } ,
-              \dim_eval:n { \box_ht:N \l_tmpa_box + 10\saikuunit - 3\saikuunit } )
+            ( \dim_eval:n { ( \box_wd:N \l_tmpa_box - \l__saikuivory_bench_col_dim ) / 2 + 8\saikuunit } ,
+              \dim_eval:n
+                { \dim_max:nn { \box_ht:N \l_tmpa_box } { \l__saikuivory_bench_ht_dim } + 10\saikuunit - 8\saikuunit } )
             rectangle
-            ( \dim_eval:n { ( \box_wd:N \l_tmpa_box + \l__saikuivory_bench_col_dim ) / 2 - 6\saikuunit } ,
-              \dim_eval:n { - \box_dp:N \l_tmpa_box - 10\saikuunit + 3\saikuunit } ) ;
+            ( \dim_eval:n { ( \box_wd:N \l_tmpa_box + \l__saikuivory_bench_col_dim ) / 2 - 8\saikuunit } ,
+              \dim_eval:n
+                { - \dim_max:nn { \box_dp:N \l_tmpa_box } { \l__saikuivory_bench_dp_dim } - 10\saikuunit + 8\saikuunit } ) ;
         \end{tikzpicture}
       }
     \box_use_drop:N \l_tmpa_box
@@ -1114,6 +1396,8 @@
   {
     \group_begin:
     \keys_set:nn { saiku / bench } {#1}
+    \dim_set:Nn \l__saikuivory_bench_ht_dim { \box_ht:N \strutbox }
+    \dim_set:Nn \l__saikuivory_bench_dp_dim { \box_dp:N \strutbox }
     \seq_set_split:Nnn \l__saikuivory_bench_rows_seq { \\ } {#2}
     \tl_set:Ne \l__saikuivory_bench_first_tl { \seq_item:Nn \l__saikuivory_bench_rows_seq { 1 } }
     \regex_count:nVN { \& } \l__saikuivory_bench_first_tl \l__saikuivory_bench_cols_int
@@ -1135,9 +1419,10 @@
         #2
         \end { saikubenchtable }
       }
-    %% 囲みの線は表の上下に 2 単位はみ出すので、その分を箱の高さと深さに足す
-    \box_set_ht:Nn \l__saikuivory_bench_box { \box_ht:N \l__saikuivory_bench_box + 2\saikuunit }
-    \box_set_dp:Nn \l__saikuivory_bench_box { \box_dp:N \l__saikuivory_bench_box + 2\saikuunit }
+    %% 囲みの線（太さ 1.5）は、内側の縁を列の端に合わせてセルの外に描く。塗りとの空きは四方とも 8 になる。
+    %% 表の上下にも線の太さだけはみ出すので、その分を箱の高さと深さに足す
+    \box_set_ht:Nn \l__saikuivory_bench_box { \box_ht:N \l__saikuivory_bench_box + 1.5\saikuunit }
+    \box_set_dp:Nn \l__saikuivory_bench_box { \box_dp:N \l__saikuivory_bench_box + 1.5\saikuunit }
     \par \noindent
     \int_compare:nNnT { \l__saikuivory_bench_hero_int } > { 1 }
       {
@@ -1145,11 +1430,11 @@
           {
             \begin{tikzpicture}[overlay]
               \draw [ clay , line~width = 1.5\saikuunit , rounded~corners = 12\saikuunit ]
-                ( \dim_eval:n { \l__saikuivory_bench_x_dim - 2\saikuunit } ,
-                  \dim_use:N \box_ht:N \l__saikuivory_bench_box )
+                ( \dim_eval:n { \l__saikuivory_bench_x_dim - .75\saikuunit } ,
+                  \dim_eval:n { \box_ht:N \l__saikuivory_bench_box - .75\saikuunit } )
                 rectangle
-                ( \dim_eval:n { \l__saikuivory_bench_x_dim + \l__saikuivory_bench_col_dim + 2\saikuunit } ,
-                  \dim_eval:n { - \box_dp:N \l__saikuivory_bench_box } ) ;
+                ( \dim_eval:n { \l__saikuivory_bench_x_dim + \l__saikuivory_bench_col_dim + .75\saikuunit } ,
+                  \dim_eval:n { - \box_dp:N \l__saikuivory_bench_box + .75\saikuunit } ) ;
             \end{tikzpicture}
           }
       }

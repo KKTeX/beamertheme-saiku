@@ -30,7 +30,7 @@ Saiku（細工）は、部品ごとに細部を調整できる beamer テーマ�
     script = ja,                         % ja / latin（欧文が主のスライド）
   },
   color = {
-    palette = texconf2026,               % default / texconf2026 / saikuookmaker / 自分の配色
+    palette = texconf2026,               % default / texconf2026 / kkbookmaker / 自分の配色
     scheme  = light,                     % light / dark
     accent  = 2CA3A0,                    % 役割の色を変える（16 進か xcolor の式）
   },
@@ -314,12 +314,13 @@ node tools/animation-gallery.mjs                      # build/animation-gallery.
 
 | キー | 中身 |
 |---|---|
-| `serif` / `sans` / `mono` | `{latin=<欧文>, latin-options={...}, ja=<和文>, ja-options={...}, weights={...}, command=<\命令>, text-command=<\命令>}`。書いた項目だけ置き換わる（`ja` だけ変える、など）。フォント名だけを変えると、前のフォント用の `-options` は捨てる |
+| `serif` / `sans` / `mono` | `{latin=<欧文>, latin-options={...}, ja=<和文>, ja-options={...}, weights={...}, command=<\命令>, text-command=<\命令>}`。書いた項目だけ置き換わる（`ja` だけ変える、など）。フォント名だけを変えると、前のフォント用の `-options`（`weights` の中のものも）は捨てる |
 | `family` | `{<名前>={latin=..., ja=...}, ...}`。任意の名前の役割を作る |
 | `text` | 本文の役割。`sans`（既定）/ `serif`。和文も同じ側（ゴシック / 明朝）に揃う |
 | `math` | 数式フォント（unicode-math の `\setmathfont`）。書いたその場で読み込む。`none` で beamer 既定の数式のまま |
 | `math-options` | `\setmathfont` へのオプション |
-| `ja-scale` | 和文の大きさ（欧文に対する倍率）。既定 1 |
+| `ja-scale` | 和文の大きさ（欧文に対する倍率）。既定 1。`ja-options` に `Scale` を書いた書体（ivory の和文）には効かない |
+| `by-script` | `{ja={...}, latin={...}}`。`script` の値ごとに書体の組を決めておく（自分の look を作るとき用）。中身は `font` のキー。`script` を替えると入れ替わり、利用者が書き直した書体は残る |
 | `preset` | 書体の一揃え。serif / sans / mono・`text`・既定の数式を入れ替える。`family` や `\saikuNewFontFamily` で足した役割は残る |
 
 フォントはフォント名（`Noto Sans JP`）でもファイル名（`NotoSansJP-Regular.otf`）でも書ける。`-options` には fontspec のオプション（`BoldFont=...` など）をそのまま書く。
@@ -334,7 +335,7 @@ node tools/animation-gallery.mjs                      # build/animation-gallery.
 
 ### 自分で書体の命令を作る
 
-saikuookmaker の fontset と同じく、欧文と和文を組にした切り替え命令やウェイトの段を作れる。
+kkbookmaker の fontset と同じく、欧文と和文を組にした切り替え命令やウェイトの段を作れる。
 
 ```latex
 % 欧文と和文を組にした切り替え命令。\saikufamily{gothic} でも同じ
@@ -356,10 +357,11 @@ saikuookmaker の fontset と同じく、欧文と和文を組にした切り替
 |---|---|
 | `\saikuNewFontFamily{\命令}{<中身>}` | 切り替え命令を作る（定義済みならエラー）。中身は役割と同じキー。役割名は命令名（`\gothic` なら `gothic`） |
 | `\saikuRenewFontFamily{\命令}{<中身>}` | 定義済みの命令（`\gtfamily`、`\itshape` など）を作り直す |
-| `\saikuweight{<ウェイト>}` | `weights` で足したウェイトに切り替える。`\bfseries` と同じ仕組み（NFSS のシリーズ）なので、どの書体の中でも使える |
+| `\saikuweight{<太さ>}` | 太さを切り替える（`\bfseries` と同じ形）。`weights` で足した太さと、`regular`・`bold` が使える。NFSS のシリーズなので、どの書体の中でも使える |
+| `\saikutextweight{<太さ>}{<字>}` | その字だけ太さを変える（`\textbf` と同じ形）。見出しや表の中、章の題にも書ける |
 | `\saikuaddfontfeatures{latin={...}, ja={...}}` | 今の書体に OpenType の機能を足す（`Numbers=OldStyle`、`CharacterWidth=AlternateProportional` など）。局所 |
 
-`weights` の名前は、`thin`・`extralight`・`light`・`semilight`・`regular`・`medium`・`semibold`・`bold`・`extrabold`・`black`（`heavy`）なら NFSS の標準のシリーズ名（`ul`・`el`・`l`・`sl`・`m`・`mb`・`sb`・`b`・`eb`・`ub`）に読み替える。ほかの名前（`w3` など）はそのままシリーズ名になる。各ウェイトのフォントは役割のオプション（`Extension` や `*` の型）を引き継ぐので、`*-Light` のように書ける。
+`weights` の名前は、`thin`・`extralight`・`light`・`semilight`（`demilight`）・`regular`・`medium`・`semibold`・`bold`・`extrabold`・`black`（`heavy`）なら NFSS の標準のシリーズ名（`ul`・`el`・`l`・`sl`・`m`・`mb`・`sb`・`b`・`eb`・`ub`）に読み替える。ほかの名前（`w3` など）はそのままシリーズ名になる。各ウェイトのフォントは役割のオプション（`Extension` や `*` の型）を引き継ぐので、`*-Light` のように書ける。
 
 fontspec・luatexja-fontspec の命令（`\newfontfamily`、`\newjfontfamily`、`\setmainfont`、`\addfontfeatures` …）もそのまま使える。
 
@@ -422,7 +424,7 @@ xcolor の上に載る薄い層。役割の色はすべて xcolor の普通の�
 
 | キー | 中身 |
 |---|---|
-| `palette` | 配色の一揃え。`default`（既定）・`texconf2026`・`saikuookmaker`、または `\saikuNewColorPalette` で作ったもの。切り替えても、自分で足した色は残る |
+| `palette` | 配色の一揃え。`default`（既定）・`texconf2026`・`kkbookmaker`、または `\saikuNewColorPalette` で作ったもの。切り替えても、自分で足した色は残る |
 | `scheme` | `light`（白地、既定）/ `dark`（黒地）。`saiku={color/scheme=dark}` で1枚だけ、本文中の `\saikusetup` で以降すべて |
 | `<色名>=<値>` | 役割の色を白地・黒地の両方で変える。新しい名前なら色を足す（`brand=123456`） |
 | `light={...}` / `dark={...}` | 白地だけ / 黒地だけの値（`dark={accent=7FD1CC}`）。白地の値は、黒地に別の値がなければ黒地でも使う |
@@ -631,17 +633,52 @@ ivory 自身の設定は `\saikusetup{ivory={…}}` に書く。
 | キー | 既定 | 意味 |
 |---|---|---|
 | `title-size` | `auto` | 見出しの題の大きさ。`auto` は1行に収まらなければ一段下げる（`ivory` 系 44 → 36、`ivory-sans` 46 → 38）。数を書けばその大きさに決める |
+| `weight` | `regular` | 和文の資料の太さ。`regular`（claude.com/ja と同じ使い分け）か `light`（細い組み方）。場所ごとにも替えられる。下の「太さ」 |
 
 ### 書体
 
-明朝主体。見出し・本文・箱の文章は Heuristica と原ノ味明朝（= Noto Serif JP。見出しは Medium）、チップ・表・グラフは Instrument Sans（字幅 1.06 倍）と Noto Sans JP（和文の太字は Medium）、コードは JetBrains Mono、数式は Latin Modern Math（TeX 本来の数式の字）。Instrument Sans は TeX Live にないので別途インストールが要る。ゴシック主体にするなら `\saikusetup{font={text=sans}}`
-| 太さの名前（`\saikuweight{…}`） | sans | serif |
-|---|---|---|
-| `medium` | Medium | 欧文 Regular、和文 Medium（見出し） |
-| `heavy` | Bold | — |
-| `lead` | Regular（`\lead{…}` と `ivory-sans` の題） | — |
+書体は、資料の主な文字（`font/script`）で替わる。
 
-欧文のスライドは `\saikusetup{look=ivory, font={script=latin}}`。書体・見出しの大きさ・行送りは和文のスライドと同じ。見本は `examples/guide-en.tex`（guide の英語版）。題は文頭と固有名詞だけを大文字にし（sentence case）、終わりにピリオドを付けない。
+| | 和文の資料（既定） | 欧文の資料（`font={script=latin}`） |
+|---|---|---|
+| 見出し・本文・箱の文章 | Noto Sans JP | Heuristica |
+| チップ・表・グラフ | Noto Sans JP | Instrument Sans（字幅 1.06 倍） |
+| コード | JetBrains Mono と Noto Sans JP Regular | JetBrains Mono |
+| 数式 | Latin Modern Math（TeX 本来の数式の字） | 同じ |
+
+- 和文の資料では、英数字も和文と同じ書体・同じ太さで組む。比べる数値のように独立した値は、単位まで含めて `{\bfseries 47 ms}` と書くと目立つ。
+- 英数字の斜体（`\textit`）は、Noto Sans JP に斜体がないので傾けて作る。
+- 和文の資料では、仮名の左右の余白を詰めて組む（字間の表 `jfm-saikuivory.lua`。Noto Sans JP の字形から作った）。和文は指定した大きさの 0.96 倍。
+- Instrument Sans と Noto Sans JP は TeX Live にないので、別途インストールが要る。和文の資料は Noto Sans JP の Regular・Medium・Bold、`light` を使うなら Light と Instrument Sans SemiBold も要る（入っていなければ警告を出し、Regular と Medium で代える）。
+- 書体を替えるときは、`look=ivory` の後に書く。和文の見出しと本文を明朝にするなら `font={serif={latin=Heuristica, ja=HaranoAjiMincho}}`。替えた書体には、Noto Sans JP 用の字間の表を使わない。
+
+### 太さ（和文の資料）
+
+太さは、資料全体・1枚だけ・字の一部のどれでも替えられる。
+
+```tex
+\saikusetup{look=ivory, ivory={weight=light}}                  % 全体を細く
+\saikusetup{look=ivory, ivory={weight={light, title=medium}}}  % 見出しだけ Medium
+\begin{frame}[saiku={ivory/weight=light}]{…}                        % この1枚だけ
+\saikutextweight{light}{ここだけ細く}   {\saikuweight{medium} ここから}   % 字の一部
+```
+
+| `ivory/weight` | `text`（本文） | `title`（見出し・表紙・扉） | `label`（チップ・表の1列目など） | `strong`（太字・箱の題・値） |
+|---|---|---|---|---|
+| `regular`（既定） | `regular` | `medium` | `medium` | `bold` |
+| `light` | `light` | `light` | `regular` | `regular`。英数字は Instrument Sans SemiBold |
+
+- 太さは `light`・`demilight`・`regular`・`medium`・`bold` の5つ。`weight={…}` の中は書いた順に効く。
+- `strong-latin` は太字の英数字だけの太さ。`instrument` と書くと Instrument Sans SemiBold になる。`strong` を書くと、英数字も同じ太さに戻る。
+- 本文の中で `\saikusetup{ivory={weight=…}}` と書くと、そこから先（グループの中なら、その中だけ）が替わる。
+- `\saikuweight` と `\saikutextweight` の太さは、`ivory/weight` の設定によらず名前どおりになる。等幅の字では `light`・`medium`・`bold` が使える。
+- 章名と目盛りは、等幅の番号と太さをそろえるので、いつも Regular。
+- 書体を替えた役割には、替えた書体の普通の字と太字を使う（`weights` を書けば、その太さも使える）。
+- 欧文の資料には効かない。`\saikuweight` は、sans の `medium`・`heavy`（Bold）が使える。
+
+自分のテンプレートで見出しやラベルと同じ太さを使うときは、`\saikuivorytitleweight` と `\saikuivorylabelweight` を書体の命令の後に書く。
+
+欧文のスライドは `\saikusetup{look=ivory, font={script=latin}}`。見出しの大きさ・行送りは和文のスライドと同じ。見本は `examples/guide-en.tex`（guide の英語版）。題は文頭と固有名詞だけを大文字にし（sentence case）、終わりにピリオドを付けない。
 
 ### 色の名前
 
@@ -671,12 +708,12 @@ ivory 自身の設定は `\saikusetup{ivory={…}}` に書く。
 
 | スタイル | 中身 | 題の字 |
 |---|---|---|
-| `ivory`（既定） | 小見出しの行に章ナビ（今の章の番号と短い題）、その上に本文の幅の罫線（飾り `navrule`）。副題 | Serif Medium 44（2行になるなら 36） |
+| `ivory`（既定） | 小見出しの行に章ナビ（今の章の番号と短い題）、その上に本文の幅の罫線（飾り `navrule`）。副題 | 見出しの太さ 44（2行になるなら 36） |
 | `ivory-title` | `ivory` から章ナビと罫線を省く。図の多いページで本文を約 60 広く使う | `ivory` と同じ |
-| `ivory-sans` | サンセリフの題と、右に罫線付きのメタ欄（飾り `metalist`。`heading/meta=…` の中身を出す）。見出しの高さ 104 | Sans Regular 46（38） |
+| `ivory-sans` | サンセリフの題と、右に罫線付きのメタ欄（飾り `metalist`。`heading/meta=…` の中身を出す）。見出しの高さ 104 | Sans 46（38）。和文の資料は見出しの太さ、欧文の資料は Regular |
 | `ivory-bar` | 小見出しを上下の罫線で挟んだ帯（飾り `labelbar`）。帯の右端に日付などを入れるときは小見出しに `\saikuivorybar` | `ivory` と同じ |
-| `lede` | 宣言文。`\lead{…}` の部分だけサンセリフ（和文は Noto Sans JP Regular） | Serif Medium 56 |
-| `statement` | 黒地の扉。中央に大きな題、下に地平線（飾り `horizon`） | Serif Medium 62、字は `herofg` |
+| `lede` | 宣言文。`\lead{…}` の部分だけサンセリフ（和文の資料では太く） | 見出しの太さ 56 |
+| `statement` | 黒地の扉。中央に大きな題、下に地平線（飾り `horizon`） | 見出しの太さ 62、字は `herofg` |
 
 - 章ナビ・フッターは短い題、章の扉は長い題を出す（`\section[短い題]{長い題}`。beamer の慣習どおり）
 - 段階の表示 `\saikustages{<今の番号>}{<項目>, <項目>, …}`: 章ナビと同じ見た目で項目を並べ、今の項目に印を付ける。小見出しの行に置く。項目の間は 36。項目に `,` を含むときは `{ }` で囲む。今の番号を 0 にすれば全部灰色
@@ -725,7 +762,7 @@ ivory 自身の設定は `\saikusetup{ivory={…}}` に書く。
 | `\badge{NEW}` | 「NEW」の札。地 `ink`、字 `surface`、Sans Medium 14、字間を広げる |
 | `\button{字}`、`\button[primary]{字}` | ボタン。字の後に → を付ける |
 | `\marker{語}`、`\marker[<色名>]{語}` | 語の強調。黄（`marker`）の塗りと太字。塗りは luwa-ul の `\thickHighLightAuto`（高さ 1.15 字）で、和文でも行をまたいで塗れる。luwa-ul の `\underLineKK`・`\namiKK`・`\tenKK`・`\thinHighLight` なども、そのまま使える |
-| `\lead{字}` | その部分だけサンセリフ（`lede` の見出しの導入） |
+| `\lead{字}` | その部分だけサンセリフ。和文の資料では太い字（`lede` の見出しの導入） |
 | `\saikucaps[<字間>]{字}` | 字間を広げた大文字（既定の字間 12） |
 | `\saikutwodigits{<数>}` | 2桁の番号（`7` → `07`） |
 | `\saikumeta{分類}{日付}` | メタ行（「···」の札、分類、日付。Sans 18、`muted`） |
@@ -749,7 +786,7 @@ ivory 自身の設定は `\saikusetup{ivory={…}}` に書く。
 |---|---|
 | `saikutable` | 格子の表（tabularray）。全セルに `line` の線、1行目は地 `panel` の太字、Sans 18 |
 | `saikudata` | 行の罫線の表（tabularray。`datacard` の中に置く）。1行目は見出し（`body` の太字 18）、ほかは Sans 20。見出しの行がない表は `head=false` |
-| `saikubench` | ベンチマーク表。横罫だけ、主役の列を clay の角丸の線で囲む |
+| `saikubench` | ベンチマーク表。横罫だけ。見せたい列を clay の角丸の線で囲める |
 
 `saikutable`・`saikudata` には tabularray のキーをそのまま書く（`\begin{saikudata}{colspec={Q[l] X[l]}, head=false}`）。
 
@@ -757,10 +794,10 @@ ivory 自身の設定は `\saikusetup{ivory={…}}` に書く。
 
 | キー | 既定 | 意味 |
 |---|---|---|
-| `hero` | `2` | 主役の列の番号。`1` なら囲みなし |
+| `hero` | `none` | 囲む列の番号。書かなければ囲みなし |
 | `head` | `.34` | 行見出しの列の幅（本文の幅に対する比） |
 
-セルの頭に `\win`（主役が勝ったセルを `benchwin` で塗って太字）、`\rival`（競合が勝ったセルを `benchrival` で塗って太字）を書く。
+セルの頭に `\win`（主役が勝ったセルを `benchwin` で塗って太字）、`\rival`（競合が勝ったセルを `benchrival` で塗って太字）を書く。囲みと塗りは、そのページで見せたい所にだけ付ける。列どうしを比べるなら `hero`、値を1つ見せるなら `\win`。勝ったセルを全部塗ると、どこを見ればよいか分からなくなる。
 
 ```latex
 \begin{saikubench}[hero=2, head=.34]
@@ -1082,7 +1119,7 @@ geometry・font・color は寸法・書体・文字サイズ・色の値だけ�
 | `tex/saiku-box.sty` | 箱の型（tcolorbox） |
 | `tex/saiku-code.sty`、`saiku-code.lua` | コードの枠（KKluaverb） |
 | `tex/saiku-phrase.lua` | 和文を文節の切れ目でだけ折り返す |
-| `tex/saiku-look-ivory.sty` | look=ivory |
+| `tex/saiku-look-ivory.sty`、`jfm-saikuivory.lua` | look=ivory と、その和文の字間の表 |
 | `tex/saiku-look-raden.sty`、`saiku-look-kiriko.sty` <!-- looks --> | look=raden と look=kiriko |
 | `tex/saiku-craft.sty`、`saiku-craft.lua` <!-- looks --> | 2つの look の共通部分（箱・表・グラフ）と、文様を描く Lua |
 | `examples/guide.tex` | Saiku と look=ivory の使い方のスライド |

@@ -149,11 +149,12 @@ TEX
 if run hb-phrase; then
   # 箱の題と中身は既定で文節の切れ目で折り返す。漢字＋送り仮名1字＋漢字（差し替える・送り出す）は切らない
   txt=$(pdftotext -f 4 -l 4 -layout "$tmp/hb-phrase.pdf" - | sed 's/^ *//; s/ *$//' | grep -v '^$')
-  for line in "出力ルーチンを" "差し替える" "命令を送り出す" "段落を" "送り出す"; do
+  for line in "出力ルーチンを" "差し替える" "出力の瞬間に割り込む命令を" "段落を" "送り出す"; do
     grep -qx "$line" <<<"$txt" && pass "box/compound line '$line'" || bad "box/compound line '$line' (got: $(tr '\n' '|' <<<"$txt"))"
   done
   txt=$(pdftotext -f 5 -l 5 -layout "$tmp/hb-phrase.pdf" - | sed 's/^ *//; s/ *$//' | grep -v '^$')
-  grep -qx "を送り出す" <<<"$txt" && pass "phrase break=false turns it off" || bad "phrase break=false (got: $(tr '\n' '|' <<<"$txt"))"
+  # 語の途中で折れた行があればよい（どこで折れるかは和文の字幅で変わる）
+  grep -qxE "える|替える|り出す|を送り出す" <<<"$txt" && pass "phrase break=false turns it off" || bad "phrase break=false (got: $(tr '\n' '|' <<<"$txt"))"
   txt=$(pdftotext -f 1 -l 1 -layout "$tmp/hb-phrase.pdf" - | sed 's/^ *//; s/ *$//' | grep -v '^$')
   for line in "見出しと" "テキストボックス" "公式ベンチマークの" "読み方" "見出しと箱を" "テンプレートにする"; do
     grep -qx "$line" <<<"$txt" && pass "line '$line'" || bad "line '$line' (got: $(tr '\n' '|' <<<"$txt"))"

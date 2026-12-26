@@ -10,6 +10,7 @@
 #  7. \saikufontsize に値と行送りをマクロで渡したとき、展開してから読むか
 #  8. font/script=latin で、引用符・ダッシュ・… などを欧文の書体で組むか（ja は luatexja の既定のまま、
 #     1枚だけの saiku={font/script=…}、利用者が自分で書いた \ltjsetparameter を変えないこと）
+#  9. look=ivory の書体が font/script に従い、利用者が書き直した書体を残すか
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 export TEXINPUTS="$root/tex//:$root/tests//:${TEXINPUTS:-}"
@@ -223,6 +224,88 @@ mkdoc script-back "\\saikusetup{font/script=latin}\\saikusetup{font/script=ja}" 
 if [[ -f "$tmp/font-script-back.pdf" ]]; then
   got=$(pdftotext "$tmp/font-script-back.pdf" - | tr -d ' \n\f')
   [[ "$got" == "Claude’sx" ]] && echo "PASS script-back: no stray text" || { echo "FAIL script-back: text '$got'"; fail=1; }
+fi
+
+echo "== 9. look=ivory: fonts follow font/script (font/by-script)"
+# 和文（既定）は Noto Sans JP（本文 Regular・見出し Medium・強調 Bold）、script=latin は Heuristica と Instrument Sans。利用者が書き直した書体は、
+# script を替えても残る。Instrument Sans と Noto Sans JP が無ければ飛ばす
+if luaotfload-tool --find="NotoSansJP-Medium" >/dev/null 2>&1 && luaotfload-tool --find="InstrumentSans-Regular" >/dev/null 2>&1; then
+  mix='本文の 27\% と Body {\bfseries 強調 47 ms} {\rmfamily\saikuweight{medium}見出し 3 Head}'
+  skips='\makeatletter\typeout{KKSKIP \ltjgetparameter{kanjiskip}}\makeatother'
+  ivory='\saikusetup{look=ivory}'; user='\saikusetup{font/serif={ja=HaranoAjiMincho-Regular.otf}}'
+  latin='\saikusetup{font/script=latin}'
+  mkdoc ivory-ja      "$ivory" "$mix$skips" &
+  mkdoc ivory-latin   "\\saikusetup{look=ivory, font={script=latin}}" "Body {\\bfseries Bold} {\\sffamily Sans}$skips" &
+  mkdoc ivory-first   "\\saikusetup{font={script=latin}, look=ivory}" "Body {\\bfseries Bold} {\\sffamily Sans}" &
+  mkdoc ivory-back    "$ivory$latin\\saikusetup{font/script=ja}" "$mix" &
+  wait
+  mkdoc ivory-user    "$ivory$user$latin" "Body 本文 {\\sffamily Sans} {\\rmfamily\\saikuweight{medium}見出し Head}" &
+  mkdoc ivory-preset  "$ivory\\saikusetup{font/preset=source}$latin" "Body 本文" &
+  mkdoc ivory-mincho  "\\saikusetup{look=ivory, font={serif={latin=Heuristica, ja=HaranoAjiMincho}}}" "$mix" &
+  mkdoc ivory-skip    "$ivory\\ltjsetparameter{kanjiskip=1pt}" "$mix$skips" &
+  wait
+  check_fonts ivory-ja     "NotoSansJP-Regular NotoSansJP-Medium NotoSansJP-Bold" "Heuristica-Regular InstrumentSans-Regular InstrumentSans-SemiBold HaranoAjiMincho-Regular"
+  check_fonts ivory-latin  "Heuristica-Regular Heuristica-Bold InstrumentSans-Regular" "NotoSansJP-Regular"
+  check_fonts ivory-first  "Heuristica-Regular Heuristica-Bold InstrumentSans-Regular" "NotoSansJP-Regular"
+  check_fonts ivory-back   "NotoSansJP-Regular NotoSansJP-Medium NotoSansJP-Bold" "Heuristica-Regular"
+  check_fonts ivory-user   "Heuristica-Regular HaranoAjiMincho-Regular InstrumentSans-Regular" "NotoSansJP-Regular"
+  check_fonts ivory-mincho "Heuristica-Regular HaranoAjiMincho-Regular" "NotoSansJP-Regular"
+  check_fonts ivory-preset "SourceSans3-Regular HaranoAjiGothic-Regular" "Heuristica-Regular NotoSansJP-Regular"
+  # 和文の間: ja では字間の表の値（\maxdimen）、利用者が書いた値はそのまま、latin では luatexja の既定
+  for spec in "ivory-ja:16383.99998pt" "ivory-skip:1.0pt" "ivory-latin:0.0pt plus 0.4pt minus 0.5pt"; do
+    n=${spec%%:*}; want=${spec#*:}; got=$(sed -n 's/^KKSKIP //p' "$tmp/font-$n.log" | head -1)
+    [[ "$got" == "$want" ]] && echo "PASS kanjiskip $n: $got" || { echo "FAIL kanjiskip $n: $got (expected $want)"; fail=1; }
+  done
+  # 地の文の数字が、PDF の文字情報でも半角のままか（全角で記録されると検索・コピーで見つからない）
+  got=$(pdftotext "$tmp/font-ivory-ja.pdf" - | grep -c "27%")
+  [[ "$got" -ge 1 ]] && echo "PASS ivory-ja: digits copy as 27%" || { echo "FAIL ivory-ja: digits do not copy as 27%"; fail=1; }
+  # 英数字の斜体（Noto Sans JP に斜体はないので傾けて作る）が、立った字に置き換わらないこと
+  mkdoc ivory-italic "$ivory" "本文の \\textit{Escherichia coli} と \\textbf{\\textit{47 ms}}"
+  if [[ -f "$tmp/font-ivory-italic.pdf" ]] && ! grep -q "Font shape .TU/.*/it' undefined" "$tmp/font-ivory-italic.log"; then
+    check_fonts ivory-italic "NotoSansJP-Regular NotoSansJP-Bold" ""
+  else
+    echo "FAIL ivory-italic: no italic shape"; fail=1
+  fi
+
+  echo "== 10. look=ivory: weights (ivory/weight, \\saikuweight, \\saikutextweight)"
+  rep='\makeatletter\providecommand\rep[1]{\typeout{KKW #1 \f@family/\f@series\space\k@family/\k@series\space\fontname\font}}\providecommand\pos[1]{\savepos\write-1{KKY #1 \the\lastypos}}\makeatother'
+  body='本文 27 {\bfseries 強調 47 ms} \chip{札}\begin{saikubench}条件 & 甲 \\ 乙 & 1 \\ \end{saikubench}'
+  light='\saikusetup{look=ivory, ivory={weight=light}}'
+  mkdoc w-light  "$light" "\\frametitle{見出し 3}$body" &
+  mkdoc w-mixed  "\\saikusetup{look=ivory, ivory={weight={light, title=medium, strong=bold}}}" "\\frametitle{見出し 3}$body" &
+  mkdoc w-text   "$ivory" "\\saikutextweight{light}{細 1}\\saikutextweight{demilight}{細 2}\\saikutextweight{regular}{普 3}{\\saikuweight{medium}中 4}\\saikutextweight{bold}{太 5}" &
+  mkdoc w-named  "$light" "本文 {\\saikuweight{regular}普 3}{\\saikuweight{bold}太 5}" &
+  mkdoc w-frame  "$ivory$rep" "\\rep{before}{\\sffamily\\bfseries\\rep{boldref}}\\end{frame}\\begin{frame}[saiku={ivory/weight=light}]\\rep{in}本文 27 pp. 1--5 {\\sffamily\\bfseries\\saikusetup{ivory={weight=regular}}\\rep{group}強}\\rep{in2}\\end{frame}\\begin{frame}\\rep{after}" &
+  wait
+  mkdoc w-title  "$ivory$rep" "\\frametitle{見出し}\\pos{plain}x\\end{frame}\\begin{frame}\\frametitle{見\\textbf{出し}}\\pos{textbf}x\\end{frame}\\begin{frame}\\frametitle{見\\saikutextweight{light}{出し}}\\pos{light}x" &
+  mkdoc w-raw    "$ivory\\setmainfont{SourceSerif4-Regular.otf}\\setmainjfont{HaranoAjiMincho-Regular.otf}\\saikusetup{ivory={title-size=40}}" "x\\end{frame}\\begin{frame}[saiku={ivory/weight=light}]本文 Body" &
+  mkdoc w-user   "\\saikusetup{look=ivory, font={serif={latin=Heuristica, ja=HaranoAjiMincho}}, ivory={weight=light}}" "\\frametitle{見出し}本文 Body {\\sffamily 細い 12}" &
+  mkdoc w-latin  "\\saikusetup{look=ivory, font={script=latin}, ivory={weight=light}}" "Body {\\bfseries Bold}" &
+  wait
+  check_fonts w-light "NotoSansJP-Light NotoSansJP-Regular InstrumentSans-SemiBold" "NotoSansJP-Medium NotoSansJP-Bold"
+  check_fonts w-mixed "NotoSansJP-Light NotoSansJP-Regular NotoSansJP-Medium NotoSansJP-Bold" "InstrumentSans-SemiBold"
+  check_fonts w-text  "NotoSansJP-Light NotoSansJP-DemiLight NotoSansJP-Regular NotoSansJP-Medium NotoSansJP-Bold" ""
+  check_fonts w-named "NotoSansJP-Light NotoSansJP-Regular NotoSansJP-Bold" "InstrumentSans-SemiBold"
+  check_fonts w-raw   "SourceSerif4-Regular HaranoAjiMincho-Regular" "NotoSansJP-Light"
+  check_fonts w-user  "Heuristica-Regular HaranoAjiMincho-Regular NotoSansJP-Light" "NotoSansJP-Regular"
+  check_fonts w-latin "Heuristica-Regular Heuristica-Bold" "NotoSansJP-Light"
+  # 1枚だけの変更: そのフレームの中だけ書体が替わり、太字のまま替わり、次のフレームで元に戻る
+  fam() { sed -n "s/^KKW $1 //p" "$tmp/font-w-frame.log" | head -1; }
+  if [[ -n "$(fam before)" && "$(fam before)" == "$(fam after)" && "$(fam in)" != "$(fam before)" \
+        && "$(fam in2)" == "$(fam in)" && "$(fam group)" == "$(fam boldref)" ]]; then
+    echo "PASS w-frame: $(fam before) -> $(fam in) -> $(fam after)"
+  else
+    echo "FAIL w-frame: before=$(fam before) in=$(fam in) group=$(fam group) (want $(fam boldref)) in2=$(fam in2) after=$(fam after)"; fail=1
+  fi
+  # 1枚だけ替えたページでも、-- が記号に替わること（\setfontfamily には Ligatures=TeX が付かない）
+  if pdftotext "$tmp/font-w-frame.pdf" - | grep -q "1–5"; then echo "PASS w-frame: dashes are converted"
+  else echo "FAIL w-frame: -- stays as it is"; fail=1; fi
+  # 見出しの一部の太さを変えても、本文の位置が動かないこと
+  ys=$(sed -n 's/^KKY [a-z]* //p' "$tmp/font-w-title.log" | sort -u | wc -l | tr -d ' ')
+  [[ "$ys" == 1 ]] && echo "PASS w-title: the body stays in place" || { echo "FAIL w-title: $(grep '^KKY' "$tmp/font-w-title.log" | tr '\n' ' ')"; fail=1; }
+  check_error w-unknown "\\saikusetup{look=ivory, ivory={weight={title=thin}}}" "x" "Unknown value 'thin' in ivory/weight"
+else
+  echo "SKIP look=ivory (Instrument Sans or Noto Sans JP is not installed)"
 fi
 
 [[ $fail -eq 0 ]] && echo "ALL PASS" || echo "SOME FAILED"

@@ -107,7 +107,7 @@ splitting factors, animated data, code and connected objects.
 | `saiku-box.sty` | Text box types on tcolorbox |
 | `saiku-code.sty`, `saiku-code.lua` | Code boxes (KKluaverb) |
 | `saiku-phrase.lua` | Japanese line breaks only between phrases |
-| `saiku-look-ivory.sty` | `look=ivory` |
+| `saiku-look-ivory.sty`, `jfm-saikuivory.lua` | `look=ivory` and its spacing table for Japanese text |
 | `beamertheme-saiku-doc.pdf`, `beamertheme-saiku-doc.tex` | User guide in English (slides set with Saiku and `look=ivory`) |
 | `beamertheme-saiku-doc-ja.pdf`, `beamertheme-saiku-doc-ja.tex` | User guide in Japanese (the same slides) |
 | [`beamertheme-saiku-reference-ja.pdf`](beamertheme-saiku-reference-ja.pdf), [TeX](beamertheme-saiku-reference-ja.tex), [Markdown](beamertheme-saiku-reference-ja.md) | Japanese reference for keys, commands and components |
