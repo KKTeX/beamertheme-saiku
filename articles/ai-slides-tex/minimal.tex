@@ -1,0 +1,38 @@
+% 記事「『AIと作るスライドはTeX』という新常識」のいちばん小さいスライド。
+% 組み方（リポジトリの根で）: bash tools/build.sh articles/ai-slides-tex/minimal.tex
+\documentclass{beamer}
+\usetheme{saiku}
+\saikusetup{geometry/paper=16:9, look=ivory}
+\graphicspath{{../../examples/images/}}
+
+\setbeamertemplate{title page}[talk]
+\title{AI に書かせる\\スライド}
+\author{KKTeX}
+\institute{look = ivory}
+\date{2026-12-17}
+\titlegraphic{\includegraphics[height=.8\paperheight]{cover}}
+
+\begin{document}
+
+\begin{frame}[plain]\titlepage\end{frame}
+
+\begin{frame}{原稿は文字、見た目は型}
+  \begin{saikugrid}[raster columns=2]
+    \begin{card}[title=原稿は文字]
+      AI がそのまま書けて、直した所は差分で見える
+    \end{card}
+    \begin{card}[title=見た目は型]
+      look=ivory の1行で、書体・色・見出し・箱が決まる
+    \end{card}
+  \end{saikugrid}
+\end{frame}
+
+\begin{frame}{AI に頼むときの流れ}
+  \begin{saikugrid}
+    \begin{step}[title=書かせる]型の名前を指定して、中身だけを書かせる\end{step}
+    \begin{step}[title=組む]\code{tools/build.sh} で PDF とページの画像にする\end{step}
+    \begin{step}[title=検査する]余白と揃えを数値で確かめて直させる\end{step}
+  \end{saikugrid}
+\end{frame}
+
+\end{document}
