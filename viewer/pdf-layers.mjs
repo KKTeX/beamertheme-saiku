@@ -534,7 +534,7 @@ function crop(canvas, fx, direct, bounds) {
 export async function extractPage(
   page,
   pdfjs,
-  { width = 1600, doc, signal, direct = false, beforeCrop, onFallback = console.warn } = {},
+  { width = 1600, doc, signal, direct = false, plain = false, beforeCrop, onFallback = console.warn } = {},
 ) {
   const unit = page.getViewport({ scale: 1 });
   const scale = Math.min(width / unit.width, 8192 / Math.max(unit.width, unit.height));
@@ -625,6 +625,10 @@ export async function extractPage(
             if (orig.outline) fx.outline = orig.outline;
           }
         });
+    }
+    if (plain && layers.length === 1 && !layers[0] && !containers.length) {
+      // The caller reads the objects themselves and needs no picture.
+      return { ...base, transition, cues, edits, timing, layers: [{ x: 0, y: 0, ...base, fx: null }] };
     }
     let bounds = [];
     if (layers.length > 128) {

@@ -5,7 +5,8 @@ from copy import deepcopy
 
 from lxml import etree as ET
 
-from .common import DIRECTION, FILTERS, NS, OPPOSITE, TRANSITIONS, num, q
+from .changes import read_change
+from .common import FILTERS, NS, OPPOSITE, num, q
 from .extras import find_hint, hint_table, options
 from .read_motion import (
     delay,
@@ -28,18 +29,12 @@ def transition(root, warnings):
             continue
         child = t[0]
         name = local(child)
-        kind = next((k for k, v in TRANSITIONS.items() if q(v) == child.tag), None)
+        kind, direction = read_change(root, child) or (None, "right")
         if not kind:
             warnings.append(f"画面切り替え {name} → fade")
             kind = "fade"
-        if name == "split":
-            kind = "split-in" if child.get("dir") == "in" else "split-out"
-        if name == "fade" and child.get("thruBlk") in ("1", "true"):
-            kind = "fade-black"
         if kind == "morph" and child.get("option") in ("byChar", "byWord"):
             warnings.append("変形の文字・単語の対応付けをオブジェクト単位に近似")
-        d = child.get("orient", "horz") if name == "split" else child.get("dir", "r")
-        direction = {v: k for k, v in DIRECTION.items()}.get(d, "up" if d == "vert" else "right")
         sec = number(t.get(q("p14:dur")), {"slow": 2000, "med": 1000}.get(t.get("spd"), 500)) / 1000
         if "advTm" in t.attrib:
             warnings.append("自動ページ送りは元の PPTX で保持")
@@ -168,7 +163,9 @@ def effect(tn, ratio, warnings, hints, ids, positions=None):
             spec = filt.get("filter", "")
             m = re.fullmatch(r"wipe\((up|right|down|left)\)", spec)
             if m:
-                direction = OPPOSITE[m[1]]
+                # PowerPoint names the edge where the wipe starts. An exit of
+                # the player is the entrance played backwards.
+                direction = OPPOSITE[m[1]] if entering else m[1]
             if name not in ("rise", "sink", "fly", "zoom"):
                 name = next((k for k, v in FILTERS.items() if v[1].split("(")[0] == spec.split("(")[0]), None)
         if scale is not None and name == "fade":
@@ -213,7 +210,12 @@ def effect(tn, ratio, warnings, hints, ids, positions=None):
     if reverse:
         ops.append("reverse")
     if not any(s.startswith("finish=") for s in ops):
-        if tn.get("fill") == "remove":
+        after = tn.find("p:subTnLst/p:set/p:cBhvr/p:cTn[@afterEffect]", NS)
+        gone = tn.find("p:subTnLst/p:set/p:to/p:strVal[@val='hidden']", NS)
+        if after is not None and gone is not None and klass != "exit":
+            # After animation: hide, or hide on the next mouse click.
+            ops.append("finish=next-hide" if after.get("masterRel") == "nextClick" else "finish=hide")
+        elif tn.get("fill") == "remove" and (rep != "indefinite" or tn.find("p:endCondLst", NS) is None):
             ops.append("finish=reset")
         elif klass != "exit" and tn.find("p:childTnLst/p:set/p:to/p:strVal[@val='hidden']", NS) is not None:
             ops.append("finish=hide")

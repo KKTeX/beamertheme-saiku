@@ -1,0 +1,47 @@
+% Shades that are painted as many pieces, shades of turned shapes, letters as a
+% window, a font with 2048 units per em, and letters chosen by OpenType features.
+\documentclass[aspectratio=169]{beamer}
+\usepackage{fontspec,amsmath,tikz}
+\setbeamertemplate{navigation symbols}{}
+\newfontfamily\playfair{PlayfairDisplay}[Extension=.otf,UprightFont=*-Bold]
+\newfontfamily\lining{PlayfairDisplay}[Extension=.otf,UprightFont=*-Bold,Numbers=Lining]
+\newfontfamily\caps{PlayfairDisplay}[Extension=.otf,UprightFont=*-Bold,Letters=SmallCaps]
+\newfontfamily\oldstyle{SourceSans3}[Extension=.otf,UprightFont=*-Regular,Numbers=OldStyle]
+\newfontfamily\fractions{SourceSans3}[Extension=.otf,UprightFont=*-Regular,Fractions=On]
+\newcommand\window[2]{\begingroup\setbox0\hbox{#1}\hbox to\wd0{\pdfextension save\relax
+  \pdfextension literal page{7 Tr}\rlap{\copy0}\pdfextension literal page{0 Tr}%
+  \rlap{#2}\pdfextension restore\relax\hss}\endgroup}
+\begin{document}
+\begin{frame}{Shades}
+  \begin{tikzpicture}
+    \shade[left color=red,right color=blue,rotate=30] (0,0) rectangle (3,1);
+    \shade[top color=red,bottom color=blue,rotate=-40,rounded corners] (0,-2) rectangle (3,-1);
+    \node[rotate=25,left color=yellow,right color=green!50!black,minimum width=3cm,minimum height=1cm] at (6,1) {Turned};
+    \node[rotate=45,inner color=white,outer color=orange,draw,minimum width=3cm,minimum height=1.4cm] at (6,-2) {Radial};
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{Pieces}
+  \begin{tikzpicture}
+    % One shade in 40 strips with a pen in the same colour
+    \foreach \i in {0,...,39} {\pgfmathsetmacro\c{100-2*\i}
+      \fill[blue!\c!white,draw=blue!\c!white,line width=.2pt] (.1*\i,0) rectangle +(.1,1);}
+    % A ring of 72 pieces of one colour
+    \foreach \i in {0,...,71} \fill[teal] (7,.5) +(5*\i:1.2) -- +(5*\i+5:1.2) -- +(5*\i+5:1) -- +(5*\i:1) -- cycle;
+    % These are data: wide cells with colours close to each other, and strips in colours of their own
+    \foreach \i in {0,...,7} {\pgfmathsetmacro\c{60+2*\i}\fill[red!\c!white] (.6*\i,-2) rectangle +(.6,.6);}
+    \foreach \i in {0,...,9} {\pgfmathsetmacro\c{isodd(\i)?90:20}\fill[violet!\c!white] (6+.1*\i,-2) rectangle +(.1,.6);}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{Letters}
+  \leavevmode{\playfair Saiku 1234}\par
+  {\lining Saiku 1234}\par
+  {\caps Saiku}\par
+  {\oldstyle Year 0123456789}\par
+  {\fractions 1/2}\par
+  $n=3,\enspace m=6$\par
+  $n=4,\hspace{2em}m=4$\par
+  $a\equiv b\pmod n$\par
+  {\fontsize{60}{60}\selectfont\window{\textbf{A}\kern2pt\textbf{BC}}{\begin{tikzpicture}[overlay]
+    \fill[red] (0,-.5) rectangle (4,2);\end{tikzpicture}}}
+\end{frame}
+\end{document}

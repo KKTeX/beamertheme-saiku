@@ -1,0 +1,37 @@
+% 派手な動き。クリックの段階、同時と時間差、経路、強調、繰り返し、文字ごとの表示、画面切り替え。
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric}
+\usepackage[most]{tcolorbox}
+\saikusetup{geometry={paper=16:9,margin=60,valign=top},color={accent=0B7A75,info=C45825}}
+\setbeamertemplate{navigation symbols}{}
+\newcommand\gem[1]{\tikz\shade[ball color=#1] circle (6mm);}
+\begin{document}
+\saikusetup{animation={transition=push,duration=0.5}}
+\begin{frame}
+  \frametitle{同時に動く部品}
+  \saikuanimate[id=box,in=zoom,start=click]{%
+    \begin{tcolorbox}[enhanced,width=.45\linewidth,colframe=accent,interior style={left color=accent!10,right color=info!20},drop fuzzy shadow,title=飾り枠]
+      枠と文章を一つの動きにまとめる。
+    \end{tcolorbox}}
+  \par\bigskip
+  \foreach \i in {1,...,8}{\edef\next{\noexpand\saikuanimate[id=gem\i,in=fly,start=with,delay=0.\i]{\noexpand\gem{info}}}\next\quad}
+\end{frame}
+\saikusetup{animation={transition=morph,duration=0.8}}
+\begin{frame}
+  \frametitle{経路と強調}
+  \saikuanimate[id=route,in=fade,path=circle,dx=80,dy=40,duration=2]{\gem{accent}}
+  \par\bigskip
+  \saikuanimate[id=spin,emphasis=spin,angle=360,repeat=2,start=click]{\tikz\node[draw=info,line width=2pt,fill=info!20,regular polygon sides=5,minimum size=24mm]{回転};}
+  \saikuanimate[id=out,in=wipe,out=fade]{\Large 現れて消える文字 $e^{i\pi}+1=0$}
+\end{frame}
+\begin{frame}
+  \frametitle{段階表示}
+  \begin{itemize}
+    \item<1-> 最初の項目
+    \item<2-> 次の項目 $a^2+b^2=c^2$
+    \item<3-> 最後の項目
+  \end{itemize}
+\end{frame}
+\end{document}

@@ -1,0 +1,84 @@
+% 多段組、段落、箇条書き、表、ノート、リンク。uv run tools/test-pptx-editable.py columns で検査する。
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{luatexja-preset}
+\usepackage{multicol,booktabs,array}
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
+\title{段組みと本文}
+\subtitle{編集できる文字のための検査}
+\author{saiku}
+\date{2026-12-22}
+\newcommand\ja{変換した本文は一つの段落として編集でき、文字を足すと自動で折り返す。日本語と English が混ざる行でも、書体の切り替えと字間を保つ必要がある。}
+\newcommand\en{Columns of running text should stay columns. Each paragraph becomes one text box whose lines wrap again after an edit, and the \textbf{bold} and \emph{slanted} words remain in the same run order.}
+\begin{document}
+\section{段組み}
+\begin{frame}
+  \titlepage
+\end{frame}
+\begin{frame}{2 段組み}
+  \begin{columns}[T]
+    \begin{column}{.47\textwidth}
+      \ja\par\medskip \en
+    \end{column}
+    \begin{column}{.47\textwidth}
+      \begin{itemize}
+        \item 第一の項目
+        \item 折り返しのある長い項目は、二行目以降の字下げも保ったまま一つの段落にする
+          \begin{itemize}
+            \item 入れ子の項目
+            \item Nested item with a \textcolor{red}{red word}
+          \end{itemize}
+        \item 第三の項目
+      \end{itemize}
+      \begin{enumerate}
+        \item 番号付き
+        \item 二番目
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \note{ここで二つの段の役割を説明する。\par 次に箇条書きへ進む。}
+\end{frame}
+\begin{frame}{3 段組み}
+  \begin{columns}[T]
+    \begin{column}{.3\textwidth}\small\raggedright\en\end{column}
+    \begin{column}{.3\textwidth}\small\centering\ja\end{column}
+    \begin{column}{.3\textwidth}\small\raggedleft\en\end{column}
+  \end{columns}
+\end{frame}
+\begin{frame}{multicols}
+  \footnotesize
+  \begin{multicols}{3}
+    \ja\par \en\par \ja\par \en
+  \end{multicols}
+\end{frame}
+\section{表と式}
+\begin{frame}{表}
+  \centering
+  \begin{tabular}{@{}lrc@{}}
+    \toprule
+    項目 & 数量 & 備考\\ \midrule
+    りんご & 120 & 国産\\
+    みかん & 45 & 輸入\\
+    Total & 165 & ---\\ \bottomrule
+  \end{tabular}
+  \bigskip
+
+  \begin{tabular}{|l|p{40mm}|r|}
+    \hline
+    名前 & 説明 & 値\\ \hline
+    alpha & 二行になる長い説明文を入れたセル & 0.25\\ \hline
+    beta & 短い説明 & 12.5\\ \hline
+  \end{tabular}
+\end{frame}
+\begin{frame}{式と文}
+  この式 $x^2+2x+1=(x+1)^2$ は恒等式で、H\textsubscript{2}O や 10\textsuperscript{3} の添字も残す。
+  \[ \int_0^1 \frac{1}{1+x^2}\,dx = \frac{\pi}{4},\qquad x=\frac{-b\pm\sqrt{b^2-4ac}}{2a} \]
+  リンク先は \href{https://example.com/}{例のサイト} で、\hyperlink{last}{最後のページ} にも移れる。
+\end{frame}
+\section{結び}
+\begin{frame}[label=last]{下線と書体}
+  \underline{下線のある文} と \texttt{typewriter 0O1l} と {\rmfamily Serif text} と {\gtfamily\bfseries 太いゴシック} と {\mcfamily 明朝}。
+  \par\bigskip
+  \parbox{70mm}{行分割された段落の右端は次の行に影響しない。文字を加えたら自然に流れ直す。}
+\end{frame}
+\end{document}

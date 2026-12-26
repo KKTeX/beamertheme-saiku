@@ -1,0 +1,72 @@
+% 親と子の動き、キーフレームの色と透明度、動いたあとの姿。
+% 色はページごとに図形一つに一色。test-pptx-editable.py が途中と最後の姿をプレイヤーと比べる。
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=56,valign=middle}}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=black}
+\newcommand\brick[1]{\tikz\fill[#1] (0,0) rectangle (12mm,5mm);}
+\definecolor{one}{HTML}{E5542C}\definecolor{two}{HTML}{2255CC}\definecolor{three}{HTML}{118833}
+\definecolor{four}{HTML}{AA6611}\definecolor{five}{HTML}{7A3FA0}
+\begin{document}
+% 親が動く、回る、大きくなる。子は自分の動きも足す。
+\begin{frame}
+  \centering
+  \saikuobject{car}{\brick{one}}\qquad
+  \saikuanimate[id=wheel,parent=car]{\brick{two}}\qquad
+  \saikuanimate[id=lamp,parent=wheel]{\brick{three}}
+  \saikuplay{car}{move={120,140},duration=1,ease=linear}
+  \saikuplay{wheel}{move={0,60},start=with,duration=.6}
+  \saikuplay{car}{emphasis=spin,angle=-70,duration=1}
+  \saikuplay{wheel}{emphasis=grow,scale=1.4,duration=1}
+  \saikuplay{wheel}{move={40,0},duration=.5}
+  \saikuplay{car}{emphasis=grow,scale=1.15,duration=1}
+\end{frame}
+% 見えない枠。現れる動きと枠の移動が重なる。枠より後に現れる子は早く出ない。
+\begin{frame}
+  \saikugroup[move={200,0},duration=2,ease=linear]{rig}{%
+    \saikuobject{arm}{\brick{one}}\qquad
+    \saikuanimate[id=label,in=rise,start=with]{\brick{two}}\qquad
+    \saikuanimate[id=late,in=fade,start=click]{\brick{three}}}
+  \saikuplay{arm}{emphasis=spin,angle=90,pivot={0,.5},start=with,duration=2,ease=linear}
+  \par\vspace{15mm}
+  \saikugroup[in=zoom,start=click]{pair}{\saikuobject{left}{\brick{four}}\qquad\saikuobject{right}{\brick{five}}}
+\end{frame}
+% キーフレームの色と透明度、動いたあとの薄さ、次のクリックで消える、送るまで続く。
+\begin{frame}
+  \centering
+  \saikuanimate[id=tone,ease=linear,keyframes={0/0/0/0/1/1/ED5337,1/240/-60/90/1.5/.4/007760,2/340/-40/180/1/.8/164772}]{\brick{one}}\par\vspace{10mm}
+  \saikuanimate[id=dim,move={-60,0},duration=.5,finish=dim]{\brick{two}}
+  \saikuanimate[id=fan,emphasis=spin,duration=2,repeat=until-end,ease=linear]{\brick{three}}
+  \saikuanimate[id=click,emphasis=pulse,duration=1,repeat=until-click]{\brick{five}}
+  \par\bigskip
+  \saikuanimate[id=gone,in=fade,start=click,finish=next-hide]{\brick{four}}
+  \saikuanimate[id=ringed,emphasis=encircle,start=with,finish=next-hide]{A}
+  \saikuanimate[id=last,in=fade,start=click]{B}
+  \saikuplay{dim}{out=fade,start=click}
+\end{frame}
+% 二つの物の間の線、進む向きを向く物、前の項目が薄くなる箇条書き。
+\begin{frame}
+  \begin{tikzpicture}
+    \node (a) at (0,0) {\saikuobject{from}{\brick{one}}};
+    \node (b) at (5,0) {\saikuobject{goal}{\brick{two}}};
+    \draw[saiku connect=from/goal,three,line width=2mm] (a) -- (b);
+  \end{tikzpicture}\qquad
+  \saikuanimate[id=nose,route={60/-50,120/0,180/-50},smooth,orient,duration=2,ease=linear]{\brick{four}}
+  \saikuplay{from}{move={30,-60},duration=1}
+  \saikuplay{goal}{move={-40,50},start=with,duration=1}
+  \saikuplay{goal}{emphasis=grow,scale=1.4,duration=.5}
+  \begin{saikusteps}[dim]
+    \item Alpha
+    \item Beta
+    \item Gamma
+  \end{saikusteps}
+\end{frame}
+% 行ごとに現れる表は、セルごとの文字のまま。
+\begin{frame}
+  \begin{saikutableanim}[by=row,in=rise]{lrr}
+    Name & Area & Share \\ Left & 12 & 40\% \\ Right & 18 & 60\%
+  \end{saikutableanim}
+\end{frame}
+\end{document}

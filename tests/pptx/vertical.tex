@@ -1,0 +1,19 @@
+% 縦組み、回転した行、上付きと下付き、色の変わる文字。
+\documentclass[aspectratio=169]{beamer}
+\usepackage{luatexja-preset}
+\usepackage{lltjext,tikz}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{縦組み}
+  \begin{minipage}<t>{55mm}\Large
+    春はあけぼの。やうやう白くなりゆく山ぎは、すこしあかりて、「紫だちたる雲」のほそくたなびきたる。
+    \par 夏は夜。月のころはさらなり。
+  \end{minipage}\hfill
+  \begin{tikzpicture}
+    \node[rotate=90,font=\Large] at (0,0) {回転した見出し};
+    \node[rotate=-90,font=\Large] at (1.5,0) {Rotated label};
+    \node[rotate=15,align=left,text=blue] at (4.5,0) {二行にわたる\\斜めの文章};
+    \node[scale=2.2] at (4.5,-2) {拡大 Large};
+  \end{tikzpicture}
+\end{frame}
+\end{document}

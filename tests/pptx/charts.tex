@@ -1,0 +1,129 @@
+% pgfplots のグラフ。1枚に1種類。3次元、極座標、階段、離した扇形は PowerPoint のグラフにせず図形のまま。
+\documentclass[aspectratio=169]{beamer}
+\usepackage{luatexja-preset}
+\usepackage{pgfplots,pgf-pie}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,polar,fillbetween}
+\definecolor{sea}{HTML}{2A6F97}
+\definecolor{sun}{HTML}{E0A030}
+\definecolor{leaf}{HTML}{5B8C5A}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{棒}
+  \begin{tikzpicture}
+    \begin{axis}[ybar=0pt,bar width=12pt,width=95mm,height=60mm,ymin=0,ymax=60,ytick={0,20,40,60},enlarge x limits=0.1667,
+        symbolic x coords={りんご,みかん,ぶどう,もも},xtick=data,axis lines*=left,xtick style={draw=none},
+        nodes near coords,ylabel={売上（万円）},legend style={draw=none,at={(0.02,0.98)},anchor=north west}]
+      \addplot[fill=sea,draw=none] coordinates {(りんご,20)(みかん,35)(ぶどう,50)(もも,42)};
+      \addplot[fill=sun,draw=black] coordinates {(りんご,12)(みかん,18.5)(ぶどう,33)(もも,25)};
+      \node[font=\small] (note) at (axis cs:みかん,54) {過去最高};
+      \draw[->,thick,red] (note) -- (axis cs:ぶどう,56);
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{積み上げ}
+  \begin{tikzpicture}
+    \begin{axis}[xbar stacked,bar width=14pt,width=80mm,height=50mm,xmin=0,xmax=100,enlarge y limits=0.25,
+        symbolic y coords={A,B,C},ytick=data,axis lines*=left,y dir=reverse,xticklabel={\pgfmathprintnumber{\tick}\%}]
+      \addplot[fill=sea] coordinates {(40,A)(55,B)(20,C)};
+      \addplot[fill=sun] coordinates {(35,A)(25,B)(50,C)};
+      \addplot[fill=leaf] coordinates {(25,A)(20,B)(30,C)};
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{折れ線}
+  \begin{tikzpicture}
+    \begin{axis}[width=100mm,height=60mm,title={気温の変化},xlabel={月},ylabel={気温},xtick={1,...,6},xmin=1,xmax=6,ymin=-10,ymax=30,
+        ymajorgrids,legend pos=north west]
+      \addplot[sea,thick,mark=*] table[row sep=\\,x=m,y=t] {m t\\ 1 -5.5\\ 2 -3\\ 3 4\\ 4 11.5\\ 5 18\\ 6 21\\};
+      \addlegendentry{札幌}
+      \addplot[sun,very thick,dashed,mark=none] table[row sep=\\,x=m,y=t] {m t\\ 1 6\\ 2 7\\ 3 11\\ 4 16\\ 5 20\\ 6 23\\};
+      \addlegendentry{福岡}
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{散布図と関数}
+  \begin{tikzpicture}
+    \begin{axis}[width=95mm,height=60mm,xmin=0,xmax=8,ymin=0,ymax=4,grid=major]
+      \addplot[only marks,mark=square*,sea] coordinates {(0.5,0.7)(1.7,1.4)(2.2,1.3)(4.1,2.1)(7,2.6)};
+      \addplot[red,thick,domain=0:8,samples=41] {sqrt(x)};
+      \addplot[leaf,thick,smooth] coordinates {(0,3)(2,3.5)(5,2.5)(8,3)};
+      \draw[dashed] (axis cs:4,0) -- (axis cs:4,2) -- (axis cs:0,2);
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{面}
+  \begin{tikzpicture}
+    \begin{axis}[stack plots=y,area style,width=95mm,height=60mm,xmin=2019,xmax=2023,xtick={2019,...,2023},ymin=0,ymax=12,
+        x tick label style={/pgf/number format/1000 sep=},enlargelimits=false,axis lines*=left]
+      \addplot[fill=sea!60,draw=sea] coordinates {(2019,1)(2020,3)(2021,4)(2022,5)(2023,4)} \closedcycle;
+      \addplot[fill=sun!60,draw=sun] coordinates {(2019,2)(2020,2)(2021,3)(2022,3)(2023,6)} \closedcycle;
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{対数と誤差}
+  \begin{tikzpicture}
+    \begin{loglogaxis}[width=68mm,height=55mm,xmin=1,xmax=1000,ymin=0.01,ymax=100,grid=both]
+      \addplot[sea,thick,mark=triangle*] coordinates {(1,50)(10,5)(100,0.8)(1000,0.02)};
+    \end{loglogaxis}
+  \end{tikzpicture}\hfill
+  \begin{tikzpicture}
+    \begin{axis}[ybar,bar width=14pt,width=68mm,height=55mm,symbolic x coords={A,B,C},xtick=data,ymin=0,ymax=8,axis lines*=left,enlarge x limits=0.25]
+      \addplot+[error bars/.cd,y dir=both,y explicit] coordinates {(A,3)+-(0,0.5)(B,5)+-(0,0.25)(C,4)+-(0,1)};
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{二つの軸}
+  \begin{tikzpicture}
+    \begin{axis}[ybar,bar width=12pt,width=95mm,height=60mm,symbolic x coords={Q1,Q2,Q3,Q4},xtick=data,axis x line*=bottom,axis y line*=left,
+        ymin=0,ymax=40,enlarge x limits=0.1667]
+      \addplot[fill=sea,draw=none] coordinates {(Q1,10)(Q2,20)(Q3,30)(Q4,15)};
+    \end{axis}
+    \begin{axis}[width=95mm,height=60mm,symbolic x coords={Q1,Q2,Q3,Q4},hide x axis,axis y line*=right,ymin=0,ymax=1,enlarge x limits=0.1667]
+      \addplot[red,thick,mark=*] coordinates {(Q1,.1)(Q2,.5)(Q3,.3)(Q4,.9)};
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{円}
+  \begin{tikzpicture}[scale=0.7]
+    \pie[color={sea,sun,leaf},rotate=90]{50/国語, 30/\textbf{数学}, 20/英語}
+  \end{tikzpicture}\qquad
+  \begin{tikzpicture}[scale=0.5]
+    \pie[explode=0.2]{40/A, 60/B}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{重ね表示}
+  \begin{tikzpicture}
+    \begin{axis}[width=95mm,height=60mm,xmin=0,xmax=4,ymin=0,ymax=16,axis lines*=left]
+      \addplot[sea,thick,mark=*] coordinates {(0,0)(1,1)(2,4)(3,9)(4,16)};
+      \only<2->{\addplot[sun,thick,mark=*] coordinates {(0,0)(1,2)(2,4)(3,6)(4,8)};}
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{図形のまま}
+  \begin{tikzpicture}
+    \begin{polaraxis}[width=55mm]
+      \addplot[sea,thick,domain=0:360,samples=60] {1+cos(x)};
+    \end{polaraxis}
+  \end{tikzpicture}\hfill
+  \begin{tikzpicture}
+    \begin{axis}[width=65mm,height=55mm,view={30}{30}]
+      \addplot3[surf,domain=0:2,samples=5] {x*y};
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{階段と塗り}
+  \begin{tikzpicture}
+    \begin{axis}[width=65mm,height=55mm,xmin=0,xmax=4,ymin=0,ymax=4]
+      \addplot[const plot,sea,thick] coordinates {(0,1)(1,3)(2,2)(4,4)};
+    \end{axis}
+  \end{tikzpicture}\hfill
+  \begin{tikzpicture}
+    \begin{axis}[width=65mm,height=55mm,xmin=0,xmax=4,ymin=0,ymax=4]
+      \addplot[name path=a,sea,thick] coordinates {(0,1)(1,3)(2,2)(4,4)};
+      \addplot[name path=b,sun,thick] coordinates {(0,0)(1,1)(2,1)(4,2)};
+      \addplot[leaf!30] fill between[of=a and b];
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\end{document}

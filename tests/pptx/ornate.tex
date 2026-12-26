@@ -1,0 +1,81 @@
+% tcolorbox と TikZ を重ねた飾り。塗り、影、透明、切り抜き、模様、回転した文字を含む。
+\documentclass[aspectratio=169]{beamer}
+\usepackage{luatexja-preset}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,patterns,patterns.meta,shadings,shadows.blur,decorations.pathmorphing,decorations.text,fadings,shapes.geometric,shapes.callouts,shapes.symbols,positioning,mindmap,calc,backgrounds,matrix}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{ink}{HTML}{1B2A41}\definecolor{gold}{HTML}{C99A2E}\definecolor{sea}{HTML}{0B7A75}
+\setbeamercolor{background canvas}{bg=white}
+\newtcolorbox{jewel}[2][]{enhanced,breakable=false,colback=white,colframe=ink,arc=3mm,boxrule=.8pt,
+  fonttitle=\bfseries,coltitle=white,title={#2},attach boxed title to top left={xshift=6mm,yshift=-3mm},
+  boxed title style={colback=gold,colframe=ink,arc=1.5mm},
+  interior style={left color=gold!12,right color=sea!14},drop fuzzy shadow,
+  overlay={\draw[gold,line width=1.2pt,decorate,decoration={snake,amplitude=.6mm,segment length=5mm}]
+    ([xshift=4mm,yshift=2mm]frame.south west)--([xshift=-4mm,yshift=2mm]frame.south east);},#1}
+\begin{document}
+\begin{frame}{飾り枠}
+  \begin{jewel}{定理 1}
+    飾りのある枠の中でも、文章は一つの段落として編集できる。The frame, its title and the wavy rule stay separate objects.
+  \end{jewel}
+  \begin{tcbraster}[raster columns=3,raster equal height,colframe=sea,colback=sea!6]
+    \begin{tcolorbox}[title=一]短い本文\end{tcolorbox}
+    \begin{tcolorbox}[title=二,sharp corners=downhill]左右で角の形が違う枠\end{tcolorbox}
+    \begin{tcolorbox}[title=三,enhanced,frame style={top color=gold,bottom color=ink}]縁のグラデーション\end{tcolorbox}
+  \end{tcbraster}
+\end{frame}
+\begin{frame}{塗りと影}
+  \begin{tikzpicture}
+    \shade[left color=red,right color=blue] (0,0) rectangle (3,1.5);
+    \shade[left color=yellow,right color=green,shading angle=30] (3.5,0) rectangle (6.5,1.5);
+    \shade[inner color=white,outer color=ink] (8,.75) circle (.75);
+    \shade[ball color=gold] (10,.75) circle (.75);
+    \fill[pattern=north east lines,pattern color=sea] (11.2,0) rectangle (13,1.5);
+    \begin{scope}[yshift=-2.4cm]
+      \begin{scope}
+        \clip (1.5,.8) circle (.8);
+        \fill[gold] (0,0) rectangle (3,1.6);
+        \foreach \i in {0,...,9} \draw[ink,thick] (.35*\i-.4,0)--++(1,1.6);
+      \end{scope}
+      \fill[sea,opacity=.4] (4,.8) circle (.8);
+      \fill[red,opacity=.4] (4.8,.8) circle (.8);
+      \node[star,star points=5,fill=gold,draw=ink,line width=1pt,minimum size=16mm] at (7.4,.8) {};
+      \node[cloud,draw=sea,fill=sea!10,cloud puffs=11,aspect=1.8,minimum width=26mm] at (10,.8) {雲};
+      \fill[ink,path fading=east] (11.6,0) rectangle (13,1.6);
+    \end{scope}
+    \begin{scope}[yshift=-4.4cm]
+      \node[blur shadow={shadow blur steps=5},fill=white,draw=ink,rounded corners=2mm,inner sep=3mm] at (1.6,.6) {ぼかした影};
+      \node[rotate=30,font=\large\bfseries,text=red] at (5,.6) {回転した文字 30°};
+      \node[xslant=.3,font=\Large] at (8.6,.6) {Slanted};
+      \draw[-{Stealth[length=4mm]},line width=1.5pt,dash pattern=on 6pt off 3pt] (10.4,0) to[bend left=40] (13,.8);
+    \end{scope}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{図式}
+  \begin{tikzpicture}[node distance=9mm and 16mm,box/.style={draw=ink,fill=sea!12,rounded corners=1.5mm,minimum height=9mm,minimum width=24mm,align=center},>=Latex]
+    \node[box] (a) {入力\\ \small PDF};
+    \node[box,right=of a] (b) {解析};
+    \node[box,right=of b,diamond,aspect=1.8,inner sep=1pt] (c) {文字？};
+    \node[box,above right=of c] (d) {テキスト};
+    \node[box,below right=of c] (e) {パス};
+    \draw[->,thick] (a)--(b); \draw[->,thick] (b)--(c);
+    \draw[->,thick] (c)|-(d) node[pos=.75,above]{はい}; \draw[->,thick] (c)|-(e) node[pos=.75,below]{いいえ};
+    \path[decorate,decoration={text along path,text={|\color{red}|text along a curved path},text align=center}] (0,-3.2) to[bend left=30] (6,-3.2);
+    \begin{scope}[on background layer]\fill[gold!15] ($(a.north west)+(-.3,.5)$) rectangle ($(b.south east)+(.3,-.5)$);\end{scope}
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{グラフ}
+  \begin{tikzpicture}
+    \begin{axis}[width=70mm,height=52mm,xlabel={$x$},ylabel={振幅},grid=major,legend pos=north east]
+      \addplot[sea,very thick,domain=0:6.28,samples=80]{sin(deg(x))}; \addlegendentry{sin}
+      \addplot[gold,very thick,dashed,domain=0:6.28,samples=80]{cos(deg(x))}; \addlegendentry{cos}
+    \end{axis}
+  \end{tikzpicture}\hfill
+  \begin{tikzpicture}
+    \begin{axis}[width=62mm,height=52mm,ybar,bar width=5mm,symbolic x coords={A,B,C,D},xtick=data,nodes near coords,ymin=0,ymax=60]
+      \addplot[fill=sea!60,draw=ink] coordinates {(A,20)(B,35)(C,50)(D,42)};
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+\end{document}

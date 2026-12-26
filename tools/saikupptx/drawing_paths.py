@@ -267,6 +267,17 @@ def preset_path(geom, w, h):
     if kind == "bentConnector3":
         x = w * guides.get("adj1", 0.5)
         return [("M", (0, 0)), ("L", (x, 0)), ("L", (x, h)), ("L", (w, h))], 0
+    if kind in ("bentConnector4", "bentConnector5"):
+        x, y, u = (size * guides.get(f"adj{n}", 0.5) for n, size in ((1, w), (2, h), (3, w)))
+        ends = [(w, y)] if kind == "bentConnector4" else [(u, y), (u, h)]
+        return [("M", (0, 0)), *(("L", p) for p in [(x, 0), (x, y), *ends, (w, h)])], 0
+    if kind == "curvedConnector2":
+        return [("M", (0, 0)), ("C", (w / 2, 0), (w, h / 2), (w, h))], 0
+    if kind == "curvedConnector3":
+        x = w * guides.get("adj1", 0.5)
+        return [
+            ("M", (0, 0)), ("C", (x / 2, 0), (x, h / 4), (x, h / 2)), ("C", (x, 3 * h / 4), ((w + x) / 2, h), (w, h)),
+        ], 0  # fmt: skip
     apex = w * min(1, max(0, guides.get("adj", 0.5)))
     points = {
         "triangle": [(0, h), (apex, 0), (w, h)],
@@ -377,13 +388,7 @@ def read_geometry(props, scale):
     else:
         path, radius = preset_path(preset, w, h)
         stroke = True
-        fill = preset.get("prst") not in (
-            "line",
-            "lineInv",
-            "straightConnector1",
-            "bentConnector2",
-            "bentConnector3",
-        )
+        fill = not preset.get("prst").startswith(("line", "straightConnector", "bentConnector", "curvedConnector"))
     if path[0][0] in ("R", "E"):
         if abs(c * s) < 1e-10:
             x, y, u, v = box(mapped(path, transform))

@@ -61,10 +61,11 @@ export async function pdfContext(browser) {
   return tab;
 }
 
-export async function convert(tab, pdf, width = 1600, strict = false) {
+// With { plain: true } the layers carry no pictures. { only: [1, 5] } names pages.
+export async function convert(tab, pdf, width = 1600, strict = false, { plain = false, only = null } = {}) {
   const bytes = fs.readFileSync(pdf).toString("base64");
   return tab.evaluate(
-    async ({ bytes, width, strict }) => {
+    async ({ bytes, width, strict, plain, only }) => {
       const pdfjs = await import("/pdf.min.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
       const { extractPage } = await import("/pdf-layers.mjs");
@@ -79,12 +80,14 @@ export async function convert(tab, pdf, width = 1600, strict = false) {
       const doc = await task.promise,
         slides = [];
       try {
-        for (let i = 1; i <= doc.numPages; i++) {
+        for (const i of only || Array.from({ length: doc.numPages }, (_, i) => i + 1)) {
           const page = await doc.getPage(i);
           slides.push(
             await extractPage(page, pdfjs, {
               doc,
               width,
+              plain,
+              direct: plain,
               onFallback: (err) => {
                 if (strict) throw err;
                 console.warn("Static fallback on page " + i + ": " + err.message);
@@ -92,13 +95,14 @@ export async function convert(tab, pdf, width = 1600, strict = false) {
             }),
           );
           page.cleanup();
+          if (plain) for (const layer of slides.at(-1).layers) delete layer.image;
         }
       } finally {
         await task.destroy();
       }
       return slides;
     },
-    { bytes, width, strict },
+    { bytes, width, strict, plain, only },
   );
 }
 

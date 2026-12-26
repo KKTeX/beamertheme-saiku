@@ -8,6 +8,7 @@ NS = {
     "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
     "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
     "p14": "http://schemas.microsoft.com/office/powerpoint/2010/main",
+    "p15": "http://schemas.microsoft.com/office/powerpoint/2012/main",
     "p159": "http://schemas.microsoft.com/office/powerpoint/2015/09/main",
     "asvg": "http://schemas.microsoft.com/office/drawing/2016/SVG/main",
     "k": "urn:saiku:pptx:1",
@@ -42,6 +43,13 @@ def num(n):
 
 DIRECTION = {"right": "r", "left": "l", "up": "u", "down": "d"}
 OPPOSITE = {"right": "left", "left": "right", "up": "down", "down": "up"}
+def aim(rel, part):
+    """Let a relationship lead to another part. python-pptx remembers the old one once it was read."""
+    for name in ("target_part", "target_partname", "target_ref"):
+        vars(rel).pop(name, None)
+    rel._target = part
+
+
 TRANSITIONS = {
     "fade": "fade",
     "fade-black": "fade",
@@ -80,3 +88,16 @@ FILTERS = {
     "wedge": (20, "wedge"),
     "wheel": (21, "wheel(4)"),
 }
+
+
+def point_at(parent, spid):
+    """The target of a behavior. "7.p2" is a paragraph, "7.c0-4" are letters, "7.b" is the shape without its text."""
+    key, _, span = str(spid).partition(".")
+    target = add(add(parent, "tgtEl"), "spTgt", spid=key)
+    if span == "b":
+        add(target, "bg")
+    elif span.startswith("p"):
+        add(add(target, "txEl"), "pRg", st=span[1:], end=span[1:])
+    elif span.startswith("c"):
+        start, end = span[1:].split("-")
+        add(add(target, "txEl"), "charRg", st=start, end=end)

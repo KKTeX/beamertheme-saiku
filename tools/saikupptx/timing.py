@@ -5,7 +5,10 @@ from itertools import count, pairwise
 
 from lxml import etree as ET
 
-from .common import DIRECTION, FILTERS, NS, OPPOSITE, TRANSITIONS, add, num, q
+from . import marks
+from .changes import ROUGH, native
+from .common import FILTERS, NS, OPPOSITE, add, num, point_at, q
+from .together import travel
 
 
 def transition_speed(sec):
@@ -35,34 +38,39 @@ def retime_morph(root, page):
     return True
 
 
+def beamer_transition(source):
+    """\\transfade, \\transwipe and the like of beamer itself, from the page of the PDF."""
+    entry = source.get("/Trans")
+    entry = entry.get_object() if entry is not None else {}
+    kind = str(entry.get("/S", "/R"))[1:].lower()
+    if kind == "split":
+        kind += "-in" if entry.get("/M") == "/I" else "-out"
+    kind = "dissolve" if kind == "glitter" else kind
+    if native(kind, "right") is None:
+        return None
+    turn = entry.get("/Di", 270 if entry.get("/Dm", "/H") == "/H" and kind in ("split-in", "split-out", "blinds") else 0)
+    way = {90: "up", 180: "left", 270: "down"}.get(turn, "right")
+    return {"type": kind, "duration": float(entry.get("/D", 1)), "direction": way}
+
+
 def transition(page):
     t = page["transition"]
     if not t or t["type"] == "none":
         return
     kind, sec = t["type"], t["duration"]
-    name = TRANSITIONS.get(kind)
-    if not name:
-        page["warnings"].append(f"画面切り替え {kind} → fade")
-        name = "fade"
-    attrs = {}
-    if name in ("wipe", "push", "cover", "pull"):
-        attrs["dir"] = DIRECTION[t["direction"]]
-    elif name in ("blinds", "checker", "randomBar"):
-        attrs["dir"] = "horz" if t["direction"] in ("right", "left") else "vert"
-    elif name == "split":
-        attrs.update(dir=kind[6:], orient="horz" if t["direction"] in ("right", "left") else "vert")
-    elif kind == "fade-black":
-        attrs["thruBlk"] = 1
-    elif kind == "morph":
-        attrs["option"] = "byObject"
+    found = native(kind, t["direction"])
+    if not found or kind in ROUGH:
+        page["warnings"].append(f"画面切り替え {kind} → {(found or ['fade'])[0].split(':')[-1]}")
+    name, attrs = found or ("fade", {})
+    space = name.split(":")[0] if ":" in name else "p14"
     # PowerPoint reads exact millisecond durations in the choice. Older
     # readers see a standard transition in the fallback branch.
-    alt = ET.Element(q("mc:AlternateContent"), nsmap={k: NS[k] for k in ("mc", "p14", "p159")})
+    alt = ET.Element(q("mc:AlternateContent"), nsmap={k: NS[k] for k in dict.fromkeys(("mc", "p14", "p159", space))})
     speed = transition_speed(sec)
-    choice = add(alt, "mc:Choice", Requires="p159" if kind == "morph" else "p14")
+    choice = add(alt, "mc:Choice", Requires=space)
     add(add(choice, "transition", spd=speed, **{"p14:dur": max(1, round(sec * 1000))}), name, **attrs)
     fallback = add(add(alt, "mc:Fallback"), "transition", spd=speed)
-    if kind == "morph":
+    if ":" in name:
         add(fallback, "fade")
     else:
         add(fallback, name, **attrs)
@@ -83,12 +91,20 @@ def motion_path(points):
     return " ".join(("L" if i else "M") + f" {num(x)} {num(y)}" for i, (x, y) in enumerate(points)) + " E"
 
 
+def stops(e):
+    """An effect "until next click" that ends as it began. Held, itself or its
+    behaviors, it would freeze halfway (recorded in 16.118)."""
+    turns = (e.get("angle") or 0) % 360 == 0 if e.get("emphasis") == "spin" else e.get("emphasis") in ("pulse", "grow-shrink", "none")
+    return bool(e.get("loop") and not e.get("ambient") and (e["reverse"] or (turns and not e.get("points") and not e.get("frames"))))
+
+
 class Timing:
     def __init__(self, page, shapes):
         self.page = page
         self.shapes = shapes
         self.ids = count(1)
         self.hints = []
+        self.companions = []
 
     def node(self, parent, **attrs):
         return add(parent, "cTn", id=next(self.ids), **attrs)
@@ -129,20 +145,52 @@ class Timing:
                 if not key and not wait:
                     auto = add(click.find(q("stCondLst")), "cond", evt="onBegin", delay=0)
                     add(auto, "tn", val=tn.get("id"))
-                block = self.node(add(add(click, "childTnLst"), "par"), fill="hold")
-                condition(block, 0)
-                effects = add(block, "childTnLst")
-                for i, e in enumerate(events):
-                    self.effect(effects, e, bool(group and not i))
+                blocks, first = add(click, "childTnLst"), True
+                # Beside an endless effect, the next click would freeze the others
+                # of its block halfway (recorded in 16.118). It gets its own block.
+                endless = [e for e in events if e.get("loop") and e.get("ambient")]
+                for some in [e for e in events if e not in endless], endless:
+                    if not some:
+                        continue
+                    block = self.node(add(blocks, "par"), fill="hold")
+                    condition(block, 0)
+                    effects = add(block, "childTnLst")
+                    for e in some:
+                        self.effect(effects, e, bool(group and first))
+                        first = False
             if key and len(channels[key]) > 1:
                 condition(seq, 0, "onClick", target, "nextCondLst")
         return timing
+
+    def start(self, e, layer):
+        """Paths are relative to the place in the file, not to the last one."""
+        x, y = layer.get("shift", (0, 0))
+        if e["kind"] != "action" and (base := e.get("base")):
+            x += base["x"] * layer["w"] / self.page["w"]
+            y += base["y"] * layer["h"] / self.page["h"]
+        return x, y
+
+    def hide_next(self, tn, spid):
+        """After the animation: "Hide on Next Mouse Click"."""
+        change = add(add(tn, "subTnLst"), "set")
+        common = add(change, "cBhvr", override="childStyle")
+        add(common, "cTn", dur=1, fill="hold", display=0, masterRel="nextClick", afterEffect=1)
+        point_at(common, spid)
+        add(add(common, "attrNameLst"), "attrName").text = "style.visibility"
+        add(add(change, "to"), "strVal", val="hidden")
 
     def effect(self, parent, e, click):
         if e["kind"] == "turn3d":
             from .model_turn import write_turn
 
             return write_turn(self, parent, e, click)
+        tn = marks.write(self, parent, e, click)
+        if tn is None:
+            tn = self.native(parent, e, click)
+        if e.get("finish") == "next-hide":
+            self.hide_next(tn, self.shapes[e["layer"]])
+
+    def native(self, parent, e, click):
         layer = self.page["layers"][e["layer"]]
         spid = self.shapes[e["layer"]]
         kind, name = e["kind"], e["effect"]
@@ -162,7 +210,7 @@ class Timing:
             presetID=preset,
             presetSubtype=0,
             nodeType="clickEffect" if click else "withEffect",
-            fill="remove" if e.get("finish") == "reset" else "hold",
+            fill="remove" if e.get("finish") == "reset" or stops(e) else "hold",
         )
         if e.get("loop"):
             tn.set("repeatCount", "indefinite")
@@ -178,7 +226,9 @@ class Timing:
         def behavior(tag, attrs=(), ms=duration, delay=0, bounce=False, **options):
             effect = add(children, tag, **options)
             common = add(effect, "cBhvr")
-            clock = self.node(common, dur=max(1, ms), fill="hold", autoRev=1 if bounce else None)
+            # A held filter keeps every later exit of the same object from being seen.
+            held = None if tag == "animEffect" or stops(e) else "hold"
+            clock = self.node(common, dur=max(1, ms), fill=held, autoRev=1 if bounce else None)
             if tag != "set":
                 ease = e["ease"]
                 # Fit t²(3-2t) to a symmetric trapezoidal velocity profile.
@@ -191,13 +241,7 @@ class Timing:
                     clock.set("decel", ramp if ease == "smooth" else "100000")
             if delay or tag == "set":
                 condition(clock, delay)
-            key, _, span = str(spid).partition(".")
-            target = add(add(common, "tgtEl"), "spTgt", spid=key)
-            if span.startswith("p"):
-                add(add(target, "txEl"), "pRg", st=span[1:], end=span[1:])
-            elif span.startswith("c"):
-                start, end = span[1:].split("-")
-                add(add(target, "txEl"), "charRg", st=start, end=end)
+            point_at(common, spid)
             if attrs:
                 names = add(common, "attrNameLst")
                 for attr in attrs:
@@ -209,6 +253,8 @@ class Timing:
             add(add(change, "to"), "strVal", val="visible" if show else "hidden")
 
         def motion(points, **kwargs):
+            x, y = self.start(e, layer)
+            points = [(a + x, b + y) for a, b in points]
             behavior(
                 "animMotion",
                 ["ppt_x", "ppt_y"],
@@ -238,31 +284,22 @@ class Timing:
             if name in ("zoom", "faded-zoom"):
                 small = 0.45 if name == "faded-zoom" else 0
                 scale(1 if enter else small, start=small if enter else 1)
-            if name in ("fly", "rise", "sink", "float"):
-                direction = e["direction"]
-                x, y = layer["x"] / self.page["w"], layer["y"] / self.page["h"]
-                w, h = layer["w"] / self.page["w"], layer["h"] / self.page["h"]
-                dx = int("right" in direction) - int("left" in direction)
-                dy = int("down" in direction) - int("up" in direction)
-                if name == "fly":
-                    sx, sy = (-dx, -dy) if enter else (dx, dy)
-                    subtype = {0: 0, -1: 8, 1: 2}[sx] + {0: 0, -1: 1, 1: 4}[sy]
-                    tn.set("presetSubtype", str(subtype))
-                    away = [
-                        (-x - w if (dx > 0) == enter else 1 - x) if dx else 0,
-                        (-y - h if (dy > 0) == enter else 1 - y) if dy else 0,
-                    ]
-                elif name == "float":
-                    away = [dx * (-0.06 if enter else 0.06), dy * (-0.1 if enter else 0.1)]
-                else:
-                    away = [0, 0.16 if name == "rise" else -0.16]
+            if name == "fly":
+                sides = {"left": (2, 8), "right": (8, 2), "up": (4, 1), "down": (1, 4)}
+                tn.set("presetSubtype", str(sum(v[not enter] for k, v in sides.items() if k in e["direction"])))
+            away = travel(e, layer, self.page)
+            if away:
                 motion([away, [0, 0]] if enter else [[0, 0], away])
             if name not in ("appear", "disappear", "zoom", "fly"):
-                if name not in FILTERS and name not in ("rise", "sink", "float", "faded-zoom"):
+                if name not in FILTERS and name not in ("rise", "sink", "float", "faded-zoom") and not e.get("filter"):
                     self.page["warnings"].append(f"{name} → fade")
                     tn.set("presetID", "10")
                 filt = FILTERS.get(name, (10, "fade"))[1]
-                if name == "wipe":
+                if e.get("filter"):
+                    preset, subtype, filt = e["filter"]
+                    tn.set("presetID", str(preset))
+                    tn.set("presetSubtype", str(subtype))
+                elif name == "wipe":
                     # PowerPoint names the edge where the wipe starts.
                     # saiku names the direction that edge travels.
                     d = OPPOSITE[e["direction"].split("-")[0]]
@@ -277,6 +314,25 @@ class Timing:
             if frames:
                 rotate = any(p["angle"] for p in frames)
                 resize = any(p["scale"] != 1 for p in frames)
+                # "From" and "to" would replace what earlier effects have turned or
+                # resized. Differences add up, also with an effect at the same time.
+                turned, size = 0, 1
+
+                def turn_to(angle, **span):
+                    nonlocal turned
+                    by, turned = round(angle * 60000) - turned, round(angle * 60000)
+                    behavior("animRot", ["r"], **span, by=by)
+
+                def grow_to(value, **span):
+                    nonlocal size
+                    by = max(1, round(value / size * 100000)) / 100000
+                    size *= by
+                    scale(by, **span)
+
+                if frames[0]["angle"]:
+                    turn_to(frames[0]["angle"], ms=1)
+                if frames[0]["scale"] != 1:
+                    grow_to(frames[0]["scale"], ms=1)
                 for a, b in pairwise(frames):
                     start, end = (round(p["t"] / frames[-1]["t"] * duration) for p in (a, b))
                     if start == end:
@@ -285,16 +341,9 @@ class Timing:
                     if translates or not (rotate or resize):
                         motion([(p["x"], p["y"]) for p in (a, b)], **span)
                     if rotate:
-                        behavior(
-                            "animRot",
-                            ["r"],
-                            **span,
-                            **{"from": round(a["angle"] * 60000), "to": round(b["angle"] * 60000)},
-                        )
+                        turn_to(b["angle"], **span)
                     if resize:
-                        scale(b["scale"], start=a["scale"], **span)
-                if any(p.get("color") or p.get("opacity", 1) != 1 for p in frames):
-                    self.page["warnings"].append("キーフレームの色・透明度は固定")
+                        grow_to(b["scale"], **span)
             if emph == "spin":
                 behavior("animRot", ["r"], by=round(e["angle"] * 60000))
             elif emph in ("grow", "shrink", "vertical-grow"):
@@ -302,13 +351,16 @@ class Timing:
                     1 if emph == "vertical-grow" else 1 / e["scale"] if emph == "shrink" else e["scale"],
                     e["scale"] if emph == "vertical-grow" else None,
                 )
+            elif name == "count":
+                scale(1)  # The number rests, but its step still counts.
             elif emph != "none" or not len(children):
                 if emph not in ("pulse", "grow-shrink"):
                     self.page["warnings"].append(f"{emph if emph != 'none' else name} → pulse")
                 scale(e["scale"] if emph == "grow-shrink" else 1.14, ms=round(duration / 2), bounce=True)
         if e.get("finish") == "hide":
             visible(False, duration - 1)
-        elif e.get("finish") in ("next-hide", "dim"):
-            self.page["warnings"].append(f"finish={e['finish']} → keep")
         if e.get("original"):
             self.hints.append((tn, e["original"]))
+        if e.get("companion"):
+            self.companions.append(tn)
+        return tn

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["lxml>=5", "pypdf>=5", "python-pptx>=1.0.2", "latex2mathml>=3.81", "mathml2omml==0.0.2", "regex>=2023.0", "pymupdf>=1.25"]
+# dependencies = ["lxml>=5", "pypdf>=5", "python-pptx>=1.0.2", "latex2mathml>=3.81", "mathml2omml==0.0.2", "regex>=2023.0", "pymupdf>=1.25", "skia-pathops>=0.8", "fonttools>=4.50", "numpy>=1.26", "pillow>=10"]
 # ///
 """Convert between saiku and PowerPoint offline."""
 
@@ -52,6 +52,33 @@ def main():
                 help="3D playback: native Turntable for rotations, rendered frames for deformation (auto)",
             )
             command.add_argument(
+                "--embed-fonts",
+                choices=["common", "used", "none"],
+                default="common",
+                help="fonts stored in an --editable PPTX: with common characters for typing, "
+                "only the characters on the slides, or none (common)",
+            )
+            command.add_argument(
+                "--charts",
+                choices=["native", "shapes"],
+                default="native",
+                help="pgfplots axes in an --editable PPTX: charts with their data where "
+                "PowerPoint can draw the same, or always shapes (native)",
+            )
+            command.add_argument(
+                "--overlays",
+                choices=["clicks", "slides"],
+                default="clicks",
+                help="steps of a frame in an --editable PPTX: clicks on one slide, or a slide each (clicks)",
+            )
+            command.add_argument(
+                "--curves",
+                choices=["connectors", "shapes"],
+                default="connectors",
+                help="curves between shapes in an --editable PPTX: the closest connectors of PowerPoint, "
+                "which follow the shapes, or the exact outline (connectors)",
+            )
+            command.add_argument(
                 "--embed-source",
                 action="store_true",
                 help="include the complete input TeX file (including comments)",
@@ -99,6 +126,10 @@ def main():
                     args.embed_source,
                     args.editable,
                     model_playback=args.model_playback,
+                    embed_fonts=args.embed_fonts,
+                    charts=args.charts,
+                    overlays=args.overlays,
+                    curves=args.curves,
                 )
             else:
                 from saikupptx.importer import update
@@ -113,7 +144,7 @@ def main():
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
-    print(dest, len(report), "slides,", sum(r["events"] for r in report), "events")
+    print(dest, len({r.get("slide", r["page"]) for r in report}), "slides,", sum(r["events"] for r in report), "events")
 
 
 if __name__ == "__main__":

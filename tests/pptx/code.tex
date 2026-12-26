@@ -1,0 +1,17 @@
+% コード用の書体は -- や != を合字で組む。編集できる文字では元の並びに戻る。
+\documentclass[aspectratio=169]{beamer}
+\usepackage{fontspec}
+\newfontfamily\coding{JetBrainsMono-Regular.otf}[Contextuals=Alternate]
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}
+\frametitle{Code}
+\begingroup\coding
+rectangle ++(6,-6);\}\}\par
+a --> b != c === d\par
+build.sh --render -- end\par
+\#\#\# www x >= y <= z :: w\par
+\endgroup
+Office offers -- a waffle --- ``quotes''.
+\end{frame}
+\end{document}

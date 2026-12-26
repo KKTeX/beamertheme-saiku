@@ -10,6 +10,7 @@ from lxml import etree as ET
 
 from .common import add, dump, q, xml
 from .exporter import export
+from .furnish import resection
 from .office import related
 from .render import OFFICE, OVERRIDE, REL, read_package, relfile, resolve
 
@@ -67,8 +68,8 @@ def reachable(parts, start):
 
 
 def remove_slides(names, root, ids, rels, removed):
-    if root.find(q("custShowLst")) is not None or root.find(".//" + q("p14:sectionLst")) is not None:
-        raise ValueError("Remove slides belonging to sections or custom shows in PowerPoint")
+    if root.find(q("custShowLst")) is not None:
+        raise ValueError("Remove slides belonging to custom shows in PowerPoint")
     rids = {ids[n].get(q("r:id")) for n in removed}
     for rel in list(rels):
         if rel.get("Id") in rids:
@@ -199,5 +200,6 @@ def arrange(parts, names, order, report, tex, size, replace):
             clean_parts(parts, types, before - keep)
         parts[TYPES] = dump(types)
     ids[:] = [ids[n] for n in order]
+    resection(root)
     parts[MAIN] = dump(root)
     return True

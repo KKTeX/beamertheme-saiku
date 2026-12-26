@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["lxml>=5", "pypdf>=5", "python-pptx>=1.0.2", "latex2mathml>=3.81", "mathml2omml==0.0.2", "regex>=2023.0", "pymupdf>=1.25"]
+# dependencies = ["lxml>=5", "pypdf>=5", "python-pptx>=1.0.2", "latex2mathml>=3.81", "mathml2omml==0.0.2", "regex>=2023.0", "pymupdf>=1.25", "fonttools>=4.50", "skia-pathops>=0.8", "numpy>=1.26", "pillow>=10"]
 # ///
 """Run from the repository root with uv run tools/test-pptx.py."""
 
@@ -186,14 +186,20 @@ def editable(folder):
     parts, names, *_ = read_package(path)
     assert SOURCE not in parts
     slide = xml(parts[names[0]])
-    assert [t.text for t in slide.findall(".//a:t", NS)] == ["解の公式", "Editable text", "数式"]
+    # Other programs read a second version of the paragraph that holds a formula.
+    seen = [t for t in slide.iter(q("a:t")) if next(t.iterancestors(q("mc:Fallback")), None) is None]
+    # A zero width space keeps formulas within a line in text style.
+    words = [t.text for t in seen if t.text.strip("\u200b ")]
+    assert words == ["解の公式", "Editable text", "数式"], words
     for name in ("m:f", "m:rad", "m:sSup", "m:deg"):
         assert slide.find(".//a14:m//" + name, NS) is not None
     pic = slide.find(".//mc:Fallback/p:pic/p:nvPicPr/p:cNvPr", NS)
     math = slide.find(".//mc:Choice/p:sp/p:nvSpPr/p:cNvPr", NS)
     assert math.get("id") == pic.get("id")
     assert slide.find(f".//p:spTgt[@spid='{math.get('id')}']", NS) is not None
-    assert slide.find(".//p:spTree/p:grpSp/p:nvGrpSpPr/p:cNvPr[@name='!!mixed']", NS) is not None
+    # Text and formula are one paragraph of one object.
+    mixed = slide.find(".//mc:Choice/p:sp/p:nvSpPr/p:cNvPr[@name='!!mixed']/../..", NS)
+    assert mixed is not None and mixed.find("p:txBody/a:p/a14:m/m:oMath/m:sSup", NS) is not None
 
     edit_objects(folder, path)
 
@@ -499,7 +505,10 @@ def controls(folder):
 
 
 if __name__ == "__main__":
+    # Name cases to run only those. Separate processes may run side by side.
+    cases = editable, office, resilience, word_builds, native, controls, advanced
+    chosen = [c for c in cases if c.__name__ in sys.argv[1:]] or cases
     with TemporaryDirectory() as tmp:
-        for case in (editable, office, resilience, word_builds, native, controls, advanced):
+        for case in chosen:
             case(Path(tmp))
             print("PASS", case.__name__, flush=True)

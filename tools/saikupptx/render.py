@@ -285,6 +285,26 @@ def isolated_shapes(root):
             yield text_copy(shape, selected, part)
 
 
+def spell_numbers(root):
+    """Automatic numbers as LibreOffice shows them: from the typeface of the text, and
+    beginning anew at every paragraph that tells where its list began."""
+    from .counters import FAMILY, SCHEMES
+    from .overlay_merge import counted
+
+    for body in root.iter(q("txBody"), q("a:txBody")):
+        paragraphs = body.findall(q("a:p"))
+        for p, n in zip(paragraphs, counted(paragraphs)):
+            auto, font = p.find("a:pPr/a:buAutoNum", NS), p.find("a:pPr/a:buFont", NS)
+            if auto is None:
+                continue
+            first, last = SCHEMES.get(auto.get("type"), (0, 0))
+            if n <= last and font is not None and font.get("typeface", "").startswith(FAMILY):
+                font.addnext(ET.Element(q("a:buChar"), char=chr(first + n - 1)))
+                auto.getparent().remove(auto)
+            elif auto.get("startAt"):
+                auto.set("startAt", str(n))
+
+
 def render_copy(parts, names, dest, flat=()):
     # Preserve slide order for master fields such as slide numbers. Append
     # isolated objects with the source slide's layout, theme and resources.
@@ -305,13 +325,16 @@ def render_copy(parts, names, dest, flat=()):
     for name in names:
         root = xml(copy[name])
         root.set("show", "1")
+        spell_numbers(root)
         for el in list(root):
             if el.tag in (q("timing"), q("transition"), q("mc:AlternateContent")):
                 root.remove(el)
         if name in flat:
             copy[name] = dump(root)
             continue
-        isolated = isolated_shapes(xml(parts[name]))
+        source = xml(parts[name])
+        spell_numbers(source)
+        isolated = isolated_shapes(source)
         slide = root.find(q("cSld"))
         tree = slide.find(q("spTree"))
         shapes = shape_nodes(root)

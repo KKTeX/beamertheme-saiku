@@ -1,0 +1,33 @@
+% 240 枚の資料。本文、箇条書き、図、表を繰り返し、速度と容量を測る。
+\documentclass[aspectratio=169]{beamer}
+\usepackage{luatexja-preset}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs}
+\usetheme{Madrid} % 全ページに目次の点が並ぶ Berlin は組版だけで数十分かかる
+\setbeamertemplate{navigation symbols}{}
+\newcount\n
+\begin{document}
+\def\chapterblock#1{%
+  \section{第 #1 章}
+  \foreach \k in {1,...,6}{%
+    \begin{frame}{第 #1 章の本文 \k}
+      段落の文字は、枚数が増えても一つずつ編集できる。Slide \insertframenumber\ keeps its own text.
+      \begin{itemize}\item 要点 A \item 要点 B は少し長く、行の終わりまで続くことがあるので折り返しも確かめる \item 要点 C\end{itemize}
+    \end{frame}
+    \begin{frame}{図 \k}
+      \begin{tikzpicture}
+        \foreach \x in {0,...,11} \foreach \y in {0,...,4} \fill[blue!\fpeval{\x*8}!red!\fpeval{20+\y*18}] (\x,\y) circle (.35);
+        \draw[thick,->] (-.6,-.6)--(12,-.6) node[right]{$x$}; \draw[thick,->] (-.6,-.6)--(-.6,5) node[above]{$y$};
+      \end{tikzpicture}
+    \end{frame}
+    \begin{frame}{表 \k}
+      \centering\begin{tabular}{lrr}\toprule 名称 & 前年 & 今年\\\midrule
+      東 & 12 & 18\\ 西 & 30 & 27\\ 南 & 8 & 14\\\bottomrule\end{tabular}
+    \end{frame}
+    \begin{frame}{枠 \k}
+      \begin{tcolorbox}[enhanced,title=要約 \k,colframe=blue!50!black,interior style={left color=blue!4,right color=red!8},drop shadow]
+        まとめの文章を枠の中に入れる。The summary box is repeated through the deck.
+      \end{tcolorbox}
+    \end{frame}}}
+\foreach \c in {1,...,10}{\expandafter\chapterblock\expandafter{\c}}
+\end{document}

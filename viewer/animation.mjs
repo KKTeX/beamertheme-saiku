@@ -5,7 +5,7 @@ const PI = Math.PI,
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => t * t * (3 - 2 * t);
-const rand = (n) => (((Math.sin(n * 157.35 + 34.7) * 18543.8) % 1) + 1) % 1;
+export const rand = (n) => (((Math.sin(n * 157.35 + 34.7) * 18543.8) % 1) + 1) % 1;
 function ease(t, kind) {
   if (t <= 0 || t >= 1) return clamp(t);
   if (Array.isArray(kind)) {
@@ -1097,7 +1097,7 @@ function assemble(ctx, image, kind, t, w, h) {
     }
 }
 
-function applyEntrance(ctx, kind, t, layer, page, dir, exiting) {
+export function applyEntrance(ctx, kind, t, layer, page, dir, exiting) {
   const { x, y, w, h } = layer,
     z = 1 - t;
   let [dx, dy] = vector(dir);
@@ -1339,7 +1339,7 @@ function annotate(ctx, k, w, h, t, color) {
   ctx.restore();
 }
 
-function emphasize(ctx, layer, t, f, drawSource) {
+export function emphasize(ctx, layer, t, f, drawSource) {
   const { w, h } = layer,
     k = f.emphasis,
     wave = Math.sin(TAU * t),
@@ -1612,7 +1612,7 @@ function keyPose(pose, f, cycle, unit) {
   else if (a.color || b.color) pose.tone = "#" + (a.color || b.color);
 }
 
-function poseOf(page, item, group, time, clocks) {
+export function poseOf(page, item, group, time, clocks) {
   const pose = { x: 0, y: 0, sx: 1, sy: 1, rotation: 0, opacity: 1, visible: true, styles: [], traces: [] };
   const l = item.layer;
   let pivot = l.fx?.pivot;

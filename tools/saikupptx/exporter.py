@@ -14,11 +14,18 @@ from pptx.opc.package import Part
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from .build import Composer, numbered
 from .common import NS, add, q
-from .compose import compose, glyphs
-from .editable import capture, make_editable, prepare
+from .editable import capture, prepare
 from .extras import embed_source, write_hints
-from .timing import Timing, transition
+from .fonts import Fonts
+from .furnish import notes, read_notes, sections, slide_numbers, theme
+from .marks import expand, write_records
+from .masters import assign_stock, layouts
+from .overlays import frames, join_notes, merge, outline
+from .plots import read as read_charts
+from .symbols import settle
+from .timing import Timing, beamer_transition, transition
 from .vector import vectors
 
 TOOLS = Path(__file__).resolve().parents[1]
@@ -78,7 +85,9 @@ def extract(source, folder, width, editable=False, *, allow_static=False):
         raise ValueError("Expected a saiku PDF or TeX file")
     try:
         subprocess.run(
-            ["node", str(TOOLS / "pptx-layers.mjs"), str(source), str(folder), str(width)], check=True
+            ["node", str(TOOLS / "pptx-layers.mjs"), str(source), str(folder), str(width)]
+            + (["--plain"] if editable else []),
+            check=True,
         )
         pages = json.loads((folder / "slides.json").read_text())
     except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):
@@ -97,14 +106,7 @@ def extract(source, folder, width, editable=False, *, allow_static=False):
         for page in pages:
             page["warnings"].append("PDF の構造を読み取れないため PNG で保持")
         return None, pages
-    if editable:
-        with pymupdf.open(source) as doc:
-            for index, page in enumerate(pages):
-                try:
-                    page["glyphs"] = glyphs(doc[index])
-                except (ValueError, RuntimeError, IndexError, KeyError):
-                    page["glyphs"] = {}
-                    page["warnings"].append("文字位置を特定できない部分は図として保持")
+    reader.saiku_source = source
     # The preview canvas is padded to whole pixels, not the actual paper
     # height. Use the MediaBox dimensions for placements and aspect ratio.
     for page, pdf in zip(pages, reader.pages, strict=True):
@@ -125,6 +127,21 @@ def extract(source, folder, width, editable=False, *, allow_static=False):
                 frame["y"] *= adjustment
         page.update(w=w * scale, h=h * scale)
     return reader, pages
+
+
+def raster(source, folder, width, page, number):
+    """Pictures of one page, only when some part of it cannot be edited."""
+    if (folder / f"{number}-0.png").exists():
+        return
+    subprocess.run(
+        ["node", str(TOOLS / "pptx-layers.mjs"), str(source), str(folder), str(width), "--pages", str(number + 1)],
+        check=True,
+    )
+    found = json.loads((folder / "pictures.json").read_text())[0]
+    if len(page["layers"]) == 1 and len(found) == 1:
+        # The page was not measured yet.
+        page["layers"][0].update(found[0])
+        fit(dict(page, links=[], events=[], warnings=[]), *page["canvas"])
 
 
 def picture_svg(slide, shape, data):
@@ -181,6 +198,10 @@ def export(
     canvas=None,
     selected=None,
     model_playback="auto",
+    embed_fonts="common",
+    charts="native",
+    overlays="clicks",
+    curves="connectors",
 ):
     if editable and png_only:
         raise ValueError("--editable requires SVG generation")
@@ -190,7 +211,15 @@ def export(
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
         reader, pages = extract(source, folder, width, editable, allow_static=not strict)
-        svg = [None] * len(pages) if png_only or reader is None else vectors(reader, pages, folder)
+        plain = png_only or reader is None or editable
+        svg = [None] * len(pages) if plain else vectors(reader, pages, folder)
+        marked = fonts = None
+        if editable and reader is not None:
+            marked = numbered(reader.saiku_source)
+            fonts = Fonts(marked, embed_fonts != "none")
+            axes = read_charts(folder / "saiku-charts.txt") if charts == "native" else {}
+            for page in pages:
+                page["charts"], page["curves"] = axes, curves
         ratio = pages[0]["h"] / pages[0]["w"]
         # Snap the small PDF rounding error of the common formats.
         ratio = next((r for r in (9 / 16, 3 / 4, 10 / 16, 1) if abs(ratio - r) < 0.00001), ratio)
@@ -201,24 +230,49 @@ def export(
             "type", next((name for (x, y), name in size_type.items() if W * y == H * x), "custom")
         )
         slides = [deck.slides.add_slide(deck.slide_layouts[6]) for _ in pages]
-        report = []
+        report, composers = [], [None] * len(slides)
         for n, (slide, page, images) in enumerate(zip(slides, pages, svg)):
             if selected is not None and n not in selected:
                 report.append({"page": n + 1, "warnings": []})
                 continue
+            page["canvas"] = W, H
             sx = fit(page, W, H)
-            if editable and images:
-                pdf = reader.pages[n]
-                extent = pdf.cropbox.height if pdf.rotation % 180 else pdf.cropbox.width
-                factor = W * sx / 12700 / float(extent)
+            composer = None
+            if marked is not None:
+                try:
+                    source_page = marked[n]
+                    factor = W * sx / 12700 / source_page.rect.width
+                    composer = Composer(slide, page, source_page, fonts, factor, W, H, slides)
+                    composer.background()
+                    composers[n] = composer
+                except (ValueError, RuntimeError, ArithmeticError, LookupError, TypeError, AttributeError) as exc:
+                    composer = None
+                    page["warnings"].append(f"文字と図形を分離できず図として保持 ({type(exc).__name__})")
             ids = {}
             vector_count = 0
             native = {"text": 0, "equations": 0, "paths": 0, "pictures": 0}
             converted = 0
             for i, layer in enumerate(page["layers"]):
                 if layer.get("virtual"):
-                    page["warnings"].append(f"{layer['id']} の親の動作を子に展開")
+                    # A group has no pixels. Its members carry its effects (see kin.mjs).
                     continue
+                if composer and not layer.get("model"):
+                    label = "!!" + layer["id"] if layer.get("id") else f"saiku.{n + 1}.{i + 1}"
+                    where = position(layer, page, W, H)
+                    try:
+                        ident = composer.layer(i, label, layer["animated"], where, layer.get("jump"))
+                    except (ValueError, RuntimeError, ArithmeticError, LookupError, TypeError, AttributeError) as exc:
+                        ident = None
+                        page["warnings"].append(f"{label} の分離に失敗、図として保持 ({type(exc).__name__})")
+                    if ident is None and not composer.by_layer.get(i) and not layer["animated"]:
+                        # Only the slide background was on this layer.
+                        continue
+                    if ident is not None:
+                        ids[i] = ident
+                        converted += 1
+                        continue
+                if marked is not None and not layer.get("model"):
+                    raster(reader.saiku_source, folder, width, page, n)
                 shape = slide.shapes.add_picture(str(folder / f"{n}-{i}.png"), *position(layer, page, W, H))
                 ids[i] = shape.shape_id
                 name = layer.get("id")
@@ -279,61 +333,19 @@ def export(
                     elif not rendered and prefers_movie(model, "auto") and model_playback == "native":
                         page["warnings"].append(f"{name} の速度曲線または回転軸を 3D 効果で近似")
                     continue
-                if layer.get("editable") and images and images[i]:
-                    kind = make_editable(
-                        shape._element, images[i], layer["editable"], factor, page["warnings"]
-                    )
-                    if kind:
-                        native[kind] += 1
-                    if kind == "text":
-                        # The native textbox replaced the picture. A repeated
-                        # glyph can still be referenced by another shape.
-                        rel = shape._element.find(".//a:blip", NS).get(q("r:embed"))
-                        if not any(b.get(q("r:embed")) == rel for b in slide._element.iter(q("a:blip"))):
-                            slide.part.drop_rel(rel)
-                        converted += 1
-                        continue
-                    if kind == "equations":
-                        picture_svg(slide, shape, images[i])
-                        vector_count += 1
-                        continue
-                if editable and images and images[i]:
-                    try:
-                        stats = compose(
-                            slide,
-                            shape._element,
-                            images[i],
-                            page,
-                            factor,
-                            picture_svg,
-                            layer["animated"] or layer.get("jump") is not None,
-                        )
-                    except (
-                        ValueError,
-                        RuntimeError,
-                        AttributeError,
-                        KeyError,
-                        TypeError,
-                        ArithmeticError,
-                        IndexError,
-                        OSError,
-                    ) as exc:
-                        stats = None
-                        page["warnings"].append(
-                            f"{shape.name} の分離に失敗、図として保持 ({type(exc).__name__})"
-                        )
-                    if stats:
-                        for key, total in stats.items():
-                            native[key] += total
-                        converted += 1
-                        rel = shape._element.find(".//a:blip", NS).get(q("r:embed"))
-                        if not any(b.get(q("r:embed")) == rel for b in slide._element.iter(q("a:blip"))):
-                            slide.part.drop_rel(rel)
-                        continue
+                if composer:
+                    native["pictures"] += 1
                 if images and images[i]:
                     picture_svg(slide, shape, images[i])
                     vector_count += 1
-            for link in page.get("links", []):
+            if composer:
+                for key, total in composer.stats.items():
+                    native[key] = native.get(key, 0) + total
+                composer.leftover(slide)
+                if composer.title is not None or composer.bodies:
+                    # "Title only" and "Title and content". The outline, screen readers and themes know both.
+                    assign_stock(deck, slide, len(composer.bodies))
+            for link in [] if composer else page.get("links", []):
                 shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, *position(link, page, W, H))
                 shape.name = "saiku.internal-link"
                 shape.fill.solid()
@@ -341,28 +353,22 @@ def export(
                 add(shape._element.find(".//" + q("a:srgbClr")), "a:alpha", val=0)
                 shape.line.fill.background()
                 shape.click_action.target_slide = slides[link["index"]]
-            # Virtual groups have no pixels. Apply their motion to their
-            # descendants while keeping interleaved paint order.
-            for i, layer in enumerate(page["layers"]):
-                if layer.get("virtual"):
-                    children = [j for j, l in enumerate(page["layers"]) if l.get("parent") == i]
-                    page["events"] = [
-                        dict(e, layer=j)
-                        for e in page["events"]
-                        for j in (children if e["layer"] == i else [e["layer"]])
-                    ]
             try:
+                if fonts is not None and not page["transition"]:
+                    page["transition"] = beamer_transition(reader.pages[n])
                 change = transition(page)
                 if change is not None:
                     slide._element.append(change)
             except (ValueError, KeyError, IndexError, TypeError, ArithmeticError):
                 page["warnings"].append("画面切り替えを省略")
             try:
-                timing = Timing(page, ids)
+                played, shapes, records = expand(slide._element, page, ids, W, H)
+                timing = Timing(played, shapes)
                 tree = timing.build()
                 if tree is not None:
                     slide._element.append(tree)
                 write_hints(slide._element, timing.hints)
+                write_records(slide._element, records, timing.companions, page["transition"])
             except (ValueError, KeyError, IndexError, TypeError, ArithmeticError, StopIteration) as exc:
                 page["warnings"].append(f"アニメーションの一部を再現できません ({type(exc).__name__})")
                 if slide._element.find(q("timing")) is None:
@@ -388,6 +394,31 @@ def export(
                     "warnings": list(dict.fromkeys(page["warnings"])),
                 }
             )
+        where = [(n, 0) for n in range(len(slides))]
+        if fonts is not None and overlays == "clicks" and selected is None:
+            found = frames(reader, folder / (source.stem + ".nav"), len(slides))
+            where = merge(deck, slides, pages, composers, found, reader)
+        for entry, page, (number, click) in zip(report, pages, where):
+            entry.update(slide=number + 1, click=click)
+            if "apart" in page:
+                entry["apart"] = page["apart"]
+        if fonts is not None:
+            record = fonts.attach(deck, embed_fonts)
+            for message in fonts.warnings():
+                report[0]["warnings"].append(message)
+            if record["faces"]:
+                report[0]["fonts"] = record
+            if selected is None:
+                record = {
+                    "sections": sections(deck, outline(marked.get_toc(), where)),
+                    "numbers": slide_numbers(deck),
+                    "notes": notes(deck, join_notes(read_notes(folder / "saiku-notes.txt"), where)),
+                }
+                theme(deck)
+                settle(deck)
+                record["layouts"] = layouts(deck)
+                report[0].update({key: total for key, total in record.items() if total})
+            marked.close()
         check(report, strict)
         deck.save(dest)
         return report

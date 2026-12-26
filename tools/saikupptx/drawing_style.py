@@ -42,7 +42,7 @@ DASHES = {
 }
 # A standalone shape has no theme part. Approximate standard references
 # with the Office palette in the python-pptx template.
-PALETTE = {
+OFFICE = {
     "accent1": "4F81BD",
     "accent2": "C0504D",
     "accent3": "9BBB59",
@@ -60,6 +60,22 @@ PALETTE = {
     "hlink": "0000FF",
     "folHlink": "800080",
 }
+PALETTE = dict(OFFICE)
+ALIASES = {"tx1": "dk1", "tx2": "dk2", "bg1": "lt1", "bg2": "lt2"}
+
+
+def use_theme(root):
+    """Resolve scheme colours with this theme, or with the Office one for None."""
+    PALETTE.clear()
+    PALETTE.update(OFFICE)
+    scheme = root.find(".//" + q("a:clrScheme")) if root is not None else None
+    for slot in scheme if scheme is not None else []:
+        name = str(slot.tag).rpartition("}")[2]
+        value = slot[0].get("val" if slot[0].tag == q("a:srgbClr") else "lastClr") if len(slot) else None
+        if name in PALETTE and value and re.fullmatch(r"[0-9A-Fa-f]{6}", value):
+            PALETTE[name] = value.upper()
+    for alias, name in ALIASES.items():
+        PALETTE[alias] = PALETTE[name]
 
 
 def checked(value, maximum=1):

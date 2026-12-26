@@ -1,0 +1,23 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Madrid}\usepackage{tikz}
+\title[Short]{A long title}\author{Ann Author}\institute{Inst}\date{2026-12-22}
+\begin{document}
+\frame{\titlepage}
+\section{First}
+\subsection{One}
+\begin{frame}{Plain}
+Some text \hyperlink{last}{jump to last}. \hyperlink{last}{\beamergotobutton{Last}}
+
+\hyperlink{last}{\tikz\node[draw,rounded corners]{Boxed};}
+\end{frame}
+\subsection{Two}
+\begin{frame}{Words}\begin{itemize}\item A line of words that fills the frame\item And another one, somewhat longer than the first\end{itemize}\end{frame}
+\section{Second}
+\subsection{Three}
+\begin{frame}{Block}
+\begin{block}{Block title}Body of the block, long enough to be wrapped onto a second line in this theme, since it goes on and on.\end{block}
+\begin{alertblock}{Alert}Short body.\end{alertblock}
+\end{frame}
+\begin{frame}{Contents}\tableofcontents\end{frame}
+\begin{frame}[label=last]{Last}Words that lead to an \href{https://example.com/}{example}\end{frame}
+\end{document}

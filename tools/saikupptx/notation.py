@@ -8,6 +8,7 @@ from lxml import etree as ET
 
 from .common import NS, add, q
 from .editable import equation
+from .omml import FUNCTIONS, dress
 
 ESCAPES = {
     "\\": r"\textbackslash{}",
@@ -70,6 +71,13 @@ OPERATORS = {
     "\u2063": "",
     "\u200b": "",
     "′": "'",
+    "\xa0": r"\mkern4mu ",
+    "\u205f": "",  # stands around a multiplication sign, where TeX has its own
+    "\u2009": r"\,",
+    "\u2005": r"\:",
+    "\u2004": r"\;",
+    "\u2002": r"\enspace ",
+    "\u2003": r"\quad ",
 }
 for chars, names in [
     (
@@ -93,6 +101,30 @@ def math_text(text):
         else:
             result.append(ch)
     return "".join(result)
+
+
+BRACES = {r"\underbrac": "low", r"\overbrace": "upp"}
+
+
+def split(run):
+    return run.find("m:rPr/m:nor", NS) is None and "&" in "".join(t.text or "" for t in run.iterfind("m:t", NS))
+
+
+def cells(line):
+    """The parts of one line of an equation array, with a mark for each "&"."""
+    for item in line:
+        if item.tag != q("m:r") or not split(item):
+            yield item
+            continue
+        for i, text in enumerate("".join(t.text or "" for t in item.iterfind("m:t", NS)).split("&")):
+            if i:
+                yield ET.Element("align")
+            if text:
+                part = deepcopy(item)
+                for t in part.findall(q("m:t"))[1:]:
+                    part.remove(t)
+                part.find(q("m:t")).text = text
+                yield part
 
 
 def tex_math(element):
@@ -120,6 +152,8 @@ def tex_math(element):
 
         if tag == "t":
             return math_text(node.text or "")
+        if tag == "align":
+            return "&"
         if tag == "r":
             text = "".join(t.text or "" for t in node.findall(q("m:t")))
             if node.find("m:rPr/m:nor", NS) is not None:
@@ -127,10 +161,22 @@ def tex_math(element):
             content = math_text(text)
             if node.find("m:rPr/m:sty[@m:val='b']", NS) is not None:
                 return r"\mathbf" + group(content)
+            if node.find("m:rPr/m:sty[@m:val='p']", NS) is not None and any(c.isalpha() and c.isascii() for c in text):
+                if text in FUNCTIONS:
+                    return "\\" + text + " "
+                if "\xa0" in text:
+                    return r"\text" + group(literal(text.replace("\xa0", " ")))
+                return r"\mathrm" + group(content)
             return content
+        if tag == "phant" and node.find("m:phantPr/m:show[@m:val='0']", NS) is not None:
+            return ""  # only room, which TeX finds by itself
         if tag == "f":
-            cmd = r"\binom" if attr("type") == "noBar" else r"\frac"
-            return cmd + group(get("num")) + group(get("den"))
+            if attr("type") == "noBar":
+                return r"\genfrac{}{}{0pt}{}" + group(get("num")) + group(get("den"))
+            step = node.find("m:num/m:argPr/m:argSz", NS)
+            step = step.get(q("m:val"), "0") if step is not None else "0"
+            command = r"\tfrac" if step.startswith("-") else r"\frac" if step == "0" else r"\dfrac"
+            return command + group(get("num")) + group(get("den"))
         if tag == "rad":
             index = get("deg")
             return r"\sqrt" + ("[{" + index + "}]" if index else "") + group(get("e"))
@@ -141,12 +187,17 @@ def tex_math(element):
             if len(base) > 1 and not base.startswith("\\"):
                 base = group(base)
             sub, sup = get("sub"), get("sup")
+            if tag == "sSup" and sup and not sup.strip("'"):
+                return base + sup
             suffix = ("_" + group(sub) if sub else "") + ("^" + group(sup) if sup else "")
             if tag == "nary":
                 return math_text(attr("chr", "∫")) + suffix + group(get("e"))
             return "{}" + suffix + base if tag == "sPre" else base + suffix
         if tag == "d":
             left, right = attr("begChr", "("), attr("endChr", ")")
+            inner = node.findall("m:e/*", NS)
+            if (left, right) == ("(", ")") and len(inner) == 1 and inner[0].find("m:fPr/m:type[@m:val='noBar']", NS) is not None:
+                return walk(inner[0]).replace(r"\genfrac{}{}{0pt}{}", r"\binom", 1)
             delimiters = {
                 "(": "(",
                 ")": ")",
@@ -175,21 +226,29 @@ def tex_math(element):
             }.get(symbol, r"\underline" if attr("pos") == "bot" else r"\overline")
             return cmd + group(get("e"))
         if tag in ("limLow", "limUpp"):
-            return group(get("e")) + ("_" if tag == "limLow" else "^") + group(get("lim"))
+            base = get("e").strip()
+            base = "\\" + base if base in FUNCTIONS else base if base.lstrip("\\") in FUNCTIONS or tag[3:].lower() in BRACES.get(base[:10], "") else group(base)
+            return base + ("_" if tag == "limLow" else "^") + group(get("lim"))
+        if tag == "eqArr" and any(split(r) for r in node.iterfind("m:e/m:r", NS)):
+            # The "&" of an equation array mean the same in amsmath.
+            return r"\begin{aligned}" + r" \\ ".join("".join(map(walk, cells(e))) for e in node.findall(q("m:e"))) + r"\end{aligned}"
         if tag in ("m", "eqArr"):
             rows = (
                 [" & ".join(walk(e) for e in row.findall(q("m:e"))) for row in node.findall(q("m:mr"))]
                 if tag == "m"
                 else [walk(e) for e in node.findall(q("m:e"))]
             )
+            sides = [
+                {"left": "l", "right": "r"}.get(mc.find("m:mcPr/m:mcJc", NS).get(q("m:val")), "c") if mc.find("m:mcPr/m:mcJc", NS) is not None else "c"
+                for mc in node.iterfind("m:mPr/m:mcs/m:mc", NS)
+                for _ in range(int(mc.find("m:mcPr/m:count", NS).get(q("m:val"), "1")) if mc.find("m:mcPr/m:count", NS) is not None else 1)
+            ]  # fmt: skip
+            if set(sides) - {"c"}:
+                return r"\begin{array}{%s}" % "".join(sides) + r" \\ ".join(rows) + r"\end{array}"
             return r"\begin{matrix}" + r" \\ ".join(rows) + r"\end{matrix}"
         if tag == "func":
             name = get("fName")
-            return (
-                "\\" + name + " "
-                if name in ("sin", "cos", "tan", "log", "ln", "exp", "lim", "max", "min")
-                else name
-            ) + get("e")
+            return ("\\" + name + " " if name in FUNCTIONS else name) + get("e")
         if tag not in (
             "oMath",
             "oMathPara",
@@ -224,8 +283,7 @@ def replace_math(old, value):
         ) from err
     fmt = old.find(".//a:rPr", NS)
     if fmt is not None:
-        for run in new.iter(q("m:r")):
-            run.insert(1 if run.find(q("m:rPr")) is not None else 0, deepcopy(fmt))
+        dress(new, fmt)
     alt = next(old.iterancestors(q("mc:AlternateContent")), None)
     old.getparent().replace(old, new)
     if alt is None:

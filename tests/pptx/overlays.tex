@@ -1,0 +1,121 @@
+% Overlays of stock beamer: one frame becomes one slide whose parts appear with clicks.
+\documentclass[aspectratio=169]{beamer}
+\usepackage{pgfplots}\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{booktabs}
+\usepackage[most]{tcolorbox}
+\begin{document}
+\section{Lists}
+\begin{frame}{Growing list}
+  \begin{itemize}[<+->]
+    \item First item of the list
+    \item Second item, which is long enough to need another line because it says the same thing twice, and then it says the same thing twice again
+    \item Third item
+  \end{itemize}
+  \note<1>{Say hello.}\note<3>{Then close.}
+\end{frame}
+\begin{frame}{Nested list}
+  \begin{itemize}
+    \item Outer one\pause
+    \begin{itemize}
+      \item Inner one\pause
+      \item Inner two
+    \end{itemize}\pause
+    \item Outer two
+  \end{itemize}
+  \uncover<2->{A sentence below the list.}
+\end{frame}
+\begin{frame}[t]{Replaced}
+  A sentence that stays.
+
+  \only<1>{Before the click.}\only<2>{After the click.}
+
+  \alt<2>{The other sentence.}{One sentence.} \hyperlink{later}{\beamergotobutton{Later}}
+\end{frame}
+\begin{frame}{Inline}
+  Question? \pause Answer. \pause And a remark that goes on until it needs another line, since a paragraph can also grow in the middle of its text.
+\end{frame}
+\section{Colours}
+\begin{frame}{Alert}
+  \begin{itemize}
+    \item<1-| alert@1> Red at first
+    \item<2-| alert@2> Red at second
+  \end{itemize}
+  \alert<2>{A whole paragraph in red.}
+
+  A paragraph with \alert<2>{two words} in red.
+\end{frame}
+{\setbeamercovered{transparent}
+\begin{frame}{Dimmed}
+  \begin{itemize}
+    \item<1-> Clear from the start
+    \item<2-> Dimmed at first
+    \item<3-> Dimmed twice
+  \end{itemize}
+\end{frame}}
+\section{Objects}
+\begin{frame}{Blocks and columns}
+  \begin{columns}
+    \column{.45\textwidth}
+    \begin{block}{Left block}<1->Body on the left.\end{block}
+    \column{.45\textwidth}
+    \begin{block}{Right block}<2->Body on the right.\end{block}
+    \begin{exampleblock}{Third block}<3->Body of the third.\end{exampleblock}
+  \end{columns}
+\end{frame}
+\begin{frame}{Figure}
+  \begin{tikzpicture}[node distance=2cm,b/.style={draw,rounded corners,fill=blue!10}]
+    \node[b](a){Input};
+    \onslide<2->{\node[b,right=of a](c){Model};\draw[-{Stealth},thick](a)--(c);}
+    \onslide<3->{\node[b,right=of c](d){Output};\draw[-{Stealth},thick](c)--(d);}
+    \draw<2>[red,very thick](a.south west)--(a.south east);
+  \end{tikzpicture}
+\end{frame}
+\begin{frame}{Table}
+  \begin{tabular}{lr}
+    \toprule Name & Value\\\midrule
+    alpha & 1\\\pause
+    beta & 2\\\pause
+    gamma & 3\\\bottomrule
+  \end{tabular}
+\end{frame}
+\begin{frame}{Formula}
+  \begin{align*}
+    f(x) &= (x+1)^2 \\
+    \uncover<2->{&= x^2+2x+1}
+  \end{align*}
+  \uncover<3->{Hence $f(0)=1$ and \[\int_0^1 f(x)\,dx=\frac73.\]}
+\end{frame}
+\section{Apart}
+\begin{frame}{Pages that share nothing}
+  \only<1>{\begin{columns}\column{.5\textwidth}First text on the left.\begin{itemize}\item a list\item of two\end{itemize}\column{.5\textwidth}\begin{block}{One}Block one\end{block}\begin{block}{Two}Block two\end{block}\end{columns}}
+  \only<2>{\begin{block}{Three}Another arrangement\end{block}\begin{enumerate}\item with numbers\item and more\item things\end{enumerate}\begin{tabular}{ll}a&b\\c&d\end{tabular}}
+\end{frame}
+\begin{frame}{Shift}
+  \begin{itemize}
+    \item Centred text
+    \item moves up
+  \end{itemize}
+  \only<2->{when a line is added below.}
+\end{frame}
+\begin{frame}[label=later]{Later}
+  \hyperlink{later<2>}{\beamergotobutton{Step two}} \pause Second step.\transfade<1>
+\end{frame}
+\begin{frame}{Grow and move}
+  \begin{itemize}
+    \item First
+    \item<2-> Second
+    \item<4-> Fourth
+  \end{itemize}
+  \only<3->{A line that moves all up.}
+\end{frame}
+\begin{frame}{Box moves}
+  \begin{tcolorbox}
+    \begin{itemize}
+      \item In the box
+      \item<2-> Second in the box
+    \end{itemize}
+  \end{tcolorbox}
+  \only<3->{A line that moves all up.\par And one more.}
+\end{frame}
+\end{document}

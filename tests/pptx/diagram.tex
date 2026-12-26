@@ -1,0 +1,105 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{amsmath}
+\usepackage[most]{tcolorbox}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,trees,calc,automata}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+% 1. A flow chart: nodes of several shapes, elbows and labels on edges
+\begin{frame}{Flow chart}
+\begin{tikzpicture}[node distance=9mm and 16mm,>=Stealth,thick,
+  box/.style={draw,rounded corners,fill=blue!10,minimum height=8mm},
+  plain/.style={draw,fill=yellow!20,align=center}]
+  \node[ellipse,draw,fill=green!15](start){Start};
+  \node[box,right=of start](read){Read the data};
+  \node[diamond,draw,aspect=2,fill=orange!20,right=of read](ask){Valid?};
+  \node[plain,right=of ask](fix){Repair\\two lines};
+  \node[box,below=of ask](work){Work};
+  \node[circle,draw,below=of read](end){End};
+  \node[trapezium,trapezium left angle=70,trapezium right angle=110,draw,below=of fix](out){Output};
+  \draw[->](start)--(read);
+  \draw[->](read)--(ask);
+  \draw[->](ask)--node[above]{no}(fix);
+  \draw[->](ask)--node[right]{yes}(work);
+  \draw[->](work)--(end);
+  \draw[->](work)--(out);
+  \draw[->](fix.north)--++(0,6mm)-|node[near start,above]{again}(read.north);
+  \draw[->](end.south)|-++(5,-5mm)-|(out.south);
+  \draw[-,dashed](start.south)|-(end.west);
+  \draw[->](end)--(start);
+\end{tikzpicture}
+\end{frame}
+% 2. Every kind of tip on lines of several widths
+\begin{frame}{Tips}
+\begin{tikzpicture}[x=1cm,y=-5.2mm]
+  \foreach \tip [count=\i] in {>,Stealth,Latex,Triangle,To,Computer Modern Rightarrow,Kite,Circle,Bar,{Stealth[] Stealth[]},{Triangle[open]},{Stealth[length=7mm]}}
+    \foreach \w [count=\j] in {0.4,0.8,1.2,2}
+      \draw[line width=\w pt,-{\tip}] (3*\j-3,\i)--++(2.2,0);
+\end{tikzpicture}
+\end{frame}
+% 3. Tips at both ends, on bent and curved lines, shortened
+\begin{frame}{Lines}
+\begin{tikzpicture}[>=Stealth]
+  \draw[<->](0,0)--(3,0);
+  \draw[|-|](0,-1)--(3,-1);
+  \draw[->,thick](0,-2)--(1,-2)--(2,-3)--(3,-2);
+  \draw[->,rounded corners](0,-4)--(1.5,-4)--(1.5,-5)--(3,-5);
+  \draw[->,thick](5,0)to[bend left](8,0);
+  \draw[<->,very thick,red](5,-2)..controls(6,-1)and(7,-4)..(8,-2);
+  \draw[->](5,-4)arc[start angle=180,end angle=20,radius=1];
+  \draw[->,shorten >=3mm,shorten <=3mm](9,0)--(12,0);
+  \draw[-{Latex},blue,dashed](9,-1)--(12,-3);
+  \draw[->](9,-4)--(9,-4.4)--(12,-4.4);
+\end{tikzpicture}
+\end{frame}
+% 4. Curves between nodes, a tree and a mind map
+\begin{frame}{Trees}
+\begin{tikzpicture}[>=Stealth,every node/.style={draw,fill=blue!8}]
+  \node(a)at(0,0){Alpha};\node(b)at(4,-1.5){Beta};\node[circle](c)at(1,-3){$x^2$};\node[rounded corners](d)at(4,-4){Mean $\bar x$ of all};
+  \draw[->](a.east)to[out=0,in=180](b.west);
+  \draw[->](a.south)to[out=-90,in=90](c.north);
+  \draw[->](b.south)to[out=-90,in=0](c.east);
+  \draw[->](b.south)--(d.north);
+  \node[minimum height=6mm](e)at(5.6,0){Gamma};\node[minimum height=6mm](f)at(7.1,0){Delta};\draw[->](e.south)to[out=-90,in=-90](f.south);
+  \begin{scope}[xshift=9cm,level distance=14mm,sibling distance=22mm,edge from parent fork down,edge from parent/.style={draw,->}]
+  \node{Root}child{node{Left}child{node{Leaf}}}child{node{Right}};
+  \end{scope}
+\end{tikzpicture}
+\end{frame}
+% 5. Boxes of text
+\begin{frame}{Boxes}
+\begin{columns}[t]\begin{column}{.48\textwidth}
+\begin{tcolorbox}Text in a box that is long enough to be wrapped onto a second line, and to a third one as well.\end{tcolorbox}
+\begin{tcolorbox}[title=Heading,colframe=red!60!black]Body of the titled box.\end{tcolorbox}
+\begin{tcolorbox}[enhanced,drop shadow,colback=green!5,sharp corners]With a shadow.\end{tcolorbox}
+\end{column}\begin{column}{.48\textwidth}
+\begin{block}{Block}Body of the block.\end{block}
+\begin{tcolorbox}First paragraph.\par Second one with a formula $a+b$ inside.\begin{equation*}\int_0^1 x\,dx\end{equation*}\end{tcolorbox}
+\tikz\node[draw,fill=gray!15,text width=4cm]{Left-aligned text of a node that wraps in its width.};
+\tikz\node[draw,fill=cyan!20,rotate=20]{Turned};
+\tikz\node[draw,fill=pink!40,rotate=90,rounded corners]{Upright};\quad\beamerbutton{Button}
+\end{column}\end{columns}
+\end{frame}
+% 6. Lines that meet the shapes anywhere
+\begin{frame}{Diagonal}
+\begin{tikzpicture}[>=Stealth,thick,every node/.style={draw,fill=blue!8}]
+  \node(a)at(0,0){Alpha};\node[rounded corners](b)at(5,-2){Beta box};\node[circle](c)at(1,-4){End};\node[ellipse](d)at(9,-1){Ellipse};\node[diamond](e)at(9,-4.5){Dia};
+  \draw[->](a)--(b);\draw[->](c)--(b);\draw[<->](b)--(d);\draw[->](e)--(b);\draw[->](d)--(e);
+\end{tikzpicture}
+\end{frame}
+% 7. Curves of any form
+\begin{frame}{Bends}
+\begin{tikzpicture}[>=Stealth,thick,every node/.style={draw,fill=blue!8}]
+  \node(a)at(0,0){Alpha};\node[rounded corners](b)at(5,-2){Beta box};\node[circle](c)at(1,-4){End};\node[ellipse](d)at(9,-1){Ellipse};\node[diamond](e)at(9,-4.5){Dia};
+  \draw[->](a)to[bend left](b);\draw[->](b)to[bend left](a);\draw[->](c)to[bend right=60](b);\draw[<->,red](b)to[out=20,in=200](d);\draw[->](e)to[bend left=20](b);\draw[->](d)to[out=0,in=0](e);
+  \draw[->,blue](a)..controls(-1,-2)and(-1,-3)..(c);
+\end{tikzpicture}
+\end{frame}
+% 8. Loops, and lines that end just before the shape
+\begin{frame}{Automaton}
+\begin{tikzpicture}[>=Stealth,shorten >=1pt,node distance=28mm,on grid,auto]
+  \node[state,initial](q0){$q_0$};\node[state](q1)[above right=of q0]{$q_1$};\node[state](q2)[below right=of q0]{$q_2$};\node[state,accepting](q3)[below right=of q1]{$q_3$};
+  \path[->](q0)edge node{0}(q1)edge node[swap]{1}(q2)(q1)edge node{1}(q3)edge[loop above]node{0}()(q2)edge node[swap]{0}(q3)edge[loop below]node{1}()(q1)edge[bend left]node{a}(q2)(q2)edge[bend left]node{b}(q1);
+  \draw[->](q3)--++(1.5,.7)--++(.8,-1)--++(1,1);
+\end{tikzpicture}
+\end{frame}
+\end{document}

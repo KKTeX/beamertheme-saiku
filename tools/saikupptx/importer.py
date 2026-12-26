@@ -7,13 +7,16 @@ import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from .changes import write_change
 from .common import NS, dump, num, q, xml
+from .drawing_style import use_theme
 from .exporter import check, extract
 from .extras import extract_source, write_hints
 from .frames import arrange, frame_order
+from .marks import detach_marks, expand, restore_marks, write_records
 from .model_playback import detach_playback, restore_playback
 from .objects import content, definitions, read_sources, sync_text, write_sources
-from .office import placeholder
+from .office import placeholder, theme
 from .read_timing import cues, transition
 from .render import (
     OFFICE,
@@ -181,6 +184,8 @@ def convert(src, dest, strict, editable=False):
         raise ValueError("Use a new or empty project directory")
     parts, names, w, h = read_package(src)
     detach_playback(parts, names)
+    detach_marks(parts, names)
+    use_theme(theme(parts, names[0]))
     with TemporaryDirectory(dir=dest.parent) as temp:
         folder = Path(temp)
         approximate_pages = set()
@@ -197,6 +202,7 @@ def convert(src, dest, strict, editable=False):
             json.dumps(
                 {
                     "editable": editable,
+                    "theme": True,
                     "flat": sorted(flat),
                     "approximate": sorted(approximate_pages),
                     "layout": hashlib.sha256((folder / "layout.tex").read_bytes()).hexdigest(),
@@ -242,7 +248,7 @@ def split_tex(source):
     return body, starts, cues_by_slide, offsets
 
 
-def patch_timing(root, page, mapping, change_effects, change_transition):
+def patch_timing(root, page, mapping, change_effects, change_transition, width, height):
     if change_effects:
         ids = {i: mapping[l["id"]] for i, l in enumerate(page["layers"]) if l.get("id") in mapping}
         if any(e["layer"] not in ids for e in page["events"]):
@@ -254,7 +260,8 @@ def patch_timing(root, page, mapping, change_effects, change_transition):
         for index, key in ids.items():
             if page["layers"][index].get("model") and find_turn(root, key) is not None:
                 schedule(page, index)
-        builder = Timing(page, ids)
+        played, shapes, records = expand(root, page, ids, width, height)
+        builder = Timing(played, shapes)
         timing = builder.build()
         for el in root.findall(q("timing")):
             root.remove(el)
@@ -262,6 +269,7 @@ def patch_timing(root, page, mapping, change_effects, change_transition):
             ext = root.find(q("extLst"))
             root.insert(root.index(ext) if ext is not None else len(root), timing)
         write_hints(root, builder.hints)
+        write_records(root, records, builder.companions, page["transition"])
     if change_transition and not retime_morph(root, page):
         for el in list(root):
             if el.tag == q("transition") or (
@@ -272,6 +280,12 @@ def patch_timing(root, page, mapping, change_effects, change_transition):
         if t is not None:
             at = next((i for i, el in enumerate(root) if el.tag in (q("timing"), q("extLst"))), len(root))
             root.insert(at, t)
+        if not change_effects:
+            for old in root.iter(q("k:change")):
+                table = old.getparent()
+                table.remove(old)
+                write_change(table, page["transition"])
+                break
 
 
 def apply_text(shape, values):
@@ -313,7 +327,10 @@ def refresh(src, strict):
     # Render the original positions, so main.tex offsets are applied once.
     parts, names, w, h = read_package(src / "original.pptx")
     detach_playback(parts, names)
+    detach_marks(parts, names)
     conf = settings(src)
+    # Older projects were written with the Office colours.
+    use_theme(theme(parts, names[0]) if conf.get("theme") else None)
     flat = conf.get("flat", [])
     _, texts, report = model(parts, names, w, h, flat)
     current = read_text(src, texts)
@@ -361,7 +378,9 @@ def update(src, dest, strict, rebuild_slides=()):
         raise ValueError("Do not overwrite the project original")
     parts, names, w, h = read_package(original)
     playback = detach_playback(parts, names)
+    marked = detach_marks(parts, names)
     conf = settings(src)
+    use_theme(theme(parts, names[0]) if conf.get("theme") else None)
     flat = conf.get("flat", [])
     sheets, texts, report = model(parts, names, w, h, flat)
     current = read_text(src, texts)
@@ -392,7 +411,7 @@ def update(src, dest, strict, rebuild_slides=()):
         split = text_layers(root)
         mapping = {ident: key for ident, key, _ in sheets[n][1]}
         rebuild = effects[n] != actions[n]
-        if rebuild:
+        if rebuild and name not in marked:
             ids = {key: ident for ident, key, _ in sheets[n][1]}
             adjusted = retime(root, ids, h / w, effects[n], actions[n])
             if adjusted is not None:
@@ -441,7 +460,7 @@ def update(src, dest, strict, rebuild_slides=()):
                 raise ValueError(
                     "Text ranges changed. Update text first and import the result before changing effects."
                 )
-            patch_timing(root, page, mapping, rebuild, starts[n] != changed[n])
+            patch_timing(root, page, mapping, rebuild, starts[n] != changed[n], w, h)
             if rebuild:
                 report[n]["events"] = len(page["events"])
                 report[n]["timing"] = "rebuilt"
@@ -450,8 +469,12 @@ def update(src, dest, strict, rebuild_slides=()):
         else:
             report[n]["warnings"] = []
         if edited:
+            if name in marked and not rebuild:
+                restore_marks(root, marked[name])
             parts[name] = dump(root)
             modified = True
+        elif name in marked:
+            parts[name] = marked[name]
     if playback:
         restore_playback(
             parts, playback, {name: data["warnings"] for name, data in zip(names, report, strict=True)}

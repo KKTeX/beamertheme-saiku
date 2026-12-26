@@ -152,6 +152,7 @@ class Segment:
     values: list
     distances: list
     reverse: bool
+    adds: bool = False
 
     @property
     def end(self):
@@ -209,7 +210,8 @@ def motion_options(tn, behaviors, ms, ratio, origin, warnings, spid):
             last = coordinates(to, tuple(x * y for x, y in zip(a, by)))
             values = [a, last]
         distances = list(accumulate((math.dist(a, b) for a, b in pairwise(values)), initial=0))
-        tracks[key].append(Segment(start, span, ramps(clock), values, distances, reverse))
+        adds = b.tag != q("animMotion") and b.find(q("by")) is not None or b.get("by") is not None and b.get("from") is None
+        tracks[key].append(Segment(start, span, ramps(clock), values, distances, reverse, adds))
 
     xy, angle, size = tracks.values()
     segments = [s for track in tracks.values() for s in track]
@@ -219,6 +221,11 @@ def motion_options(tn, behaviors, ms, ratio, origin, warnings, spid):
         track.sort(key=lambda s: s.start)
         if any(b.start + 0.01 < a.end for a, b in pairwise(track)):
             warnings.append(f"図形 {spid} の同じ属性の重複区間は後の指定を優先")
+    # A turn or a size "by" goes on from where the one before it ended.
+    for key, unit in (("angle", 0), ("size", 1)):
+        for a, b in pairwise(tracks[key]):
+            if b.adds and not a.reverse and b.start + 0.01 >= a.end:
+                b.values = [tuple(x * y if unit else x + y for x, y in zip(a.values[-1], v)) for v in b.values]
     end = origin
     if xy:
         x, y = xy[-1].at(ms)

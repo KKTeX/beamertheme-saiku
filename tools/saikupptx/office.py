@@ -16,6 +16,15 @@ C = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
 X = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 
+def theme(parts, name):
+    """Theme part of a slide."""
+    for kind in ("slideLayout", "slideMaster", "theme"):
+        name = related(parts, name, kind)
+        if name is None:
+            return None
+    return xml(parts[name])
+
+
 def related(parts, name, kind, rid=None):
     key = relfile(name)
     if key in parts:

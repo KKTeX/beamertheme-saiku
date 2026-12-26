@@ -7,7 +7,9 @@ from pathlib import Path
 
 from lxml import etree as ET
 
+from . import omml
 from .common import NS, add, q, xml
+from .fonts import plain
 from .vector import SVG
 
 # Only the temporary PDF of an opt-in export gets these marks. Capture the
@@ -50,14 +52,128 @@ HOOK = r"""
       }
   }
 \AddToHook{begindocument/end}{\__saiku_edit_init:}
+% Speaker notes never reach the slide pages. Write them to a private file.
+\iow_new:N \g__saiku_note_iow
+\tl_new:N \l__saiku_note_tl
+\cs_new_protected:Npn \__saiku_note_write:n #1
+  {
+    \tl_if_blank:VF \l__saiku_note_tl
+      {
+        \exp_args:NNV \str_set_convert:Nnnn \l__saiku_edit_str \l__saiku_note_tl {} {utf8/hex}
+        \iow_now:Nx \g__saiku_note_iow { \int_eval:n {#1} ~ \l__saiku_edit_str }
+      }
+  }
+\cs_new_protected:Npn \__saiku_note_init:
+  {
+    \cs_if_exist:cT { beamer@outsideframenote }
+      {
+        \iow_open:Nn \g__saiku_note_iow {saiku-notes.txt}
+        \AddToHook{shipout/before}
+          {
+            \group_begin:
+            \tl_clear:N \l__saiku_note_tl
+            \cs_if_exist:cT { beamer@notes }
+              { \tl_set_eq:Nc \l__saiku_note_tl { beamer@notes } }
+            \cs_if_exist:cT { beamer@noteitems }
+              { \tl_put_right:Nv \l__saiku_note_tl { beamer@noteitems } }
+            \__saiku_note_write:n { \ReadonlyShipoutCounter + 1 }
+            \group_end:
+          }
+        \cs_new_eq:Nc \__saiku_note_outside: { beamer@outsideframenote }
+        \exp_args:Nc \DeclareDocumentCommand { beamer@outsideframenote } { d<> O{} +m }
+          {
+            % beamer comes here itself to typeset the notes inside a frame.
+            \str_if_in:nnF {##3} { beamer@atbeginnote }
+              {
+                \group_begin:
+                \tl_set:Nn \l__saiku_note_tl {##3}
+                \__saiku_note_write:n { \ReadonlyShipoutCounter }
+                \group_end:
+              }
+            \IfNoValueTF {##1}
+              { \__saiku_note_outside: [##2] {##3} }
+              { \__saiku_note_outside: <##1> [##2] {##3} }
+          }
+      }
+  }
+\AddToHook{begindocument/end}{\__saiku_note_init:}
+% One drawing is one group in PowerPoint.
+\cs_new_protected:Npn \__saiku_figure_init:
+  {
+    \cs_if_exist:cT { pgfsys@typesetpicturebox }
+      {
+        \cs_new_eq:Nc \__saiku_figure:n { pgfsys@typesetpicturebox }
+        \cs_gset:cpn { pgfsys@typesetpicturebox } ##1
+          {
+            \hbox_set:Nn ##1
+              {
+                \pdfextension literal~page~{ /SAIKUFigure~BMC }
+                \box_use_drop:N ##1
+                \pdfextension literal~page~{ EMC }
+              }
+            \__saiku_figure:n {##1}
+          }
+      }
+  }
+\AddToHook{begindocument/end}{\__saiku_figure_init:}
+\AddToHook{shipout/before}[saiku/tables]{\directlua{saiku_pptx_tables(\number\ShipoutBox)}}
+% Every letter carries the number and the level of its list item as an attribute.
+\newattribute\l__saiku_item_attr
+\int_new:N \g__saiku_item_int
+\int_new:N \l__saiku_item_level_int
+\bool_new:N \l__saiku_item_bool
+\cs_new_protected:Npn \__saiku_label:n #1
+  {
+    \directlua { saiku_pptx_label(\number\l__saiku_item_attr) }
+    \__saiku_label_old:n {#1}
+    \pdfextension literal~page~{ EMC }
+  }
+\cs_new_protected:Npn \__saiku_item_level:
+  {
+    % A quotation is a list as well, but one without labels.
+    \bool_set:Nn \l__saiku_item_bool
+      { ! \tl_if_empty_p:c { @itemlabel } || ! \cs_if_eq_p:cc { makelabel } { @mklab } }
+    \bool_if:NT \l__saiku_item_bool { \int_incr:N \l__saiku_item_level_int }
+  }
+\cs_new_protected:Npn \__saiku_item_init:
+  {
+    \cs_new_eq:Nc \__saiku_list:nn { list }
+    \cs_gset_protected:cpn { list } ##1##2 { \__saiku_list:nn {##1} { ##2 \__saiku_item_level: } }
+    \cs_new_eq:Nc \__saiku_trivlist: { trivlist }
+    \cs_gset_protected:cpn { trivlist } { \bool_set_false:N \l__saiku_item_bool \__saiku_trivlist: }
+    \cs_new_eq:Nc \__saiku_item:w { @item }
+    \cs_gset:cpn { @item } [##1]
+      {
+        \bool_if:NT \l__saiku_item_bool
+          {
+            \int_gincr:N \g__saiku_item_int
+            \setattribute \l__saiku_item_attr { \int_eval:n { 16 * \g__saiku_item_int + \int_min:nn { 15 } { \l__saiku_item_level_int } } }
+            \cs_if_eq:cNF { makelabel } \__saiku_label:n
+              {
+                \cs_set_eq:Nc \__saiku_label_old:n { makelabel }
+                \cs_set_eq:cN { makelabel } \__saiku_label:n
+              }
+          }
+        \__saiku_item:w [ {##1} ]
+      }
+    \AddToHook { env/minipage/begin } { \int_zero:N \l__saiku_item_level_int }
+    \cs_new_eq:Nc \__saiku_break: { @centercr }
+    \cs_gset_protected:cpn { @centercr }
+      { \mode_if_horizontal:T { \unskip \directlua { saiku_pptx_break() } } \__saiku_break: }
+  }
+\AddToHook{begindocument/end}{\__saiku_item_init:}
+\AddToHook{shipout/before}[saiku/lines]{\directlua{saiku_pptx_lines(\number\ShipoutBox)}}
 \ExplSyntaxOff
-\AtBeginDocument{\directlua{dofile(kpse.find_file("saiku-export-math.lua","tex"))}}
+\AtBeginDocument{\directlua{dofile(kpse.find_file("saiku-export-math.lua","tex")) dofile(kpse.find_file("saiku-export-table.lua","tex")) dofile(kpse.find_file("saiku-export-chart.lua","tex")) dofile(kpse.find_file("saiku-export-list.lua","tex"))}}
+\AddToHook{begindocument/end}{\makeatletter\input{saiku-export-chart.tex}\makeatother}
 """
 
 
 def prepare(folder):
     (folder / "saiku-pptx-edit.tex").write_text(HOOK, encoding="ascii")
-    (folder / "saiku-export-math.lua").write_bytes(Path(__file__).with_name("saiku-math-capture.lua").read_bytes())
+    for name in ("math.lua", "table.lua", "chart.lua", "chart.tex", "list.lua"):
+        kind, _, form = name.partition(".")
+        (folder / f"saiku-export-{name}").write_bytes(Path(__file__).with_name(f"saiku-{kind}-capture.{form}").read_bytes())
     return ["-jobname=%A", r"-usepretex=\input{saiku-pptx-edit.tex}"]
 
 
@@ -66,6 +182,8 @@ def capture(pdf, page):
     stack, boxes = [], []
     page["math"] = []
     page["mathSizes"] = []
+    page["mathStyles"] = []
+    page["mathShares"] = []  # how much of the height is above the baseline
     stream = pdf.get_contents()
     if stream is None:
         return
@@ -74,8 +192,10 @@ def capture(pdf, page):
             box = None
             if op == b"BDC" and str(args[0]) == "/SAIKUMath":
                 raw = args[1]["/Text"].original_bytes.decode("utf8")
-                page["math"].append(unicodedata.normalize("NFKC", raw).replace("−", "-"))
+                page["math"].append(letters(raw))
                 page["mathSizes"].append(float(args[1].get("/Pts", 0)))
+                page["mathStyles"].append(("/Display" in args[1], "/Sans" in args[1]))
+                page["mathShares"].append(float(args[1].get("/Above", -1)))
                 if stack and stack[-1] is not None:
                     stack[-1]["pts"] = page["mathSizes"][-1]
             if str(args[0]).startswith(("/SAIKU1:obj", "/SAIKU1:code:")):
@@ -100,7 +220,48 @@ def capture(pdf, page):
             layer["editable"] = box
 
 
-def equation(body):
+def letters(raw):
+    """Mathematical alphabets as LaTeX commands. Italic is the default in Office."""
+    result = []
+    for char in raw:
+        kind, letter = plain(char)
+        if not kind and unicodedata.normalize("NFKC", char).isalpha() and 0x2100 <= ord(char) < 0x2140:
+            letter = unicodedata.normalize("NFKC", char)
+            name = unicodedata.name(char)
+            kind = next((k for key, k in (("DOUBLE", "Double"), ("SCRIPT", "Script"), ("BLACK", "Fraktur")) if key in name), "")
+            if not kind or letter == "l":
+                kind, letter = "", char
+        command = next(
+            (
+                command
+                for word, command in (
+                    ("Double", "mathbb"), ("Script", "mathcal"), ("Fraktur", "mathfrak"), ("Bold Italic", "bm"),
+                    ("Bold", "mathbf"), ("Monospace", "mathtt"),
+                )
+                if word in kind
+            ),
+            "",
+        )  # fmt: skip
+        result.append(f"\\{command}{{{letter}}}" if command else letter)
+    text = "".join(result).replace("−", "-")
+    # Signs that TeX's own fonts put together from pieces
+    text = re.sub(r"\\not *([^\\\s{}])", lambda k: unicodedata.normalize("NFC", k[1] + "\u0338"), text)
+    text = re.sub(r"\\mapstochar *→", "↦", text)
+    text = re.sub(r"\\begin\{matrix\}/\\\\(.)\\end\{matrix\}", lambda k: unicodedata.normalize("NFC", k[1] + "\u0338"), text)
+    for pieces, sign in (("-→", "⟶"), ("←-", "⟵"), ("=⇒", "⟹"), ("⇐=", "⟸")):
+        text = text.replace(pieces, sign)
+    text = text.replace("⋅⋅⋅", "⋯").replace("...", "…").replace("∫∫∫", "∭").replace("∫∫", "∬")
+    return re.sub(r"\\mathrm\{[^{}]*\}(?:\\mathrm\{[^{}]*\})+", lambda k: r"\mathrm{" + "".join(re.findall(r"\{(.*?)\}", k[0])) + "}", text)
+
+
+def equation(body, display=True, sans=False):
+    try:
+        return omml.build(body, display, sans)
+    except omml.Unsupported:
+        return library(omml.uncolored(body))
+
+
+def library(body):
     from latex2mathml.converter import convert as to_mathml
     from mathml2omml import convert as to_omml
 

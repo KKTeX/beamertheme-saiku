@@ -1,0 +1,16 @@
+\documentclass[aspectratio=169]{beamer}
+\usetheme{Berlin}
+\title[Short]{A long title}\author{Ann Author}\institute{Inst}\date{2026-12-22}
+\begin{document}
+\frame{\titlepage}
+\section{First}
+\subsection{One}
+\begin{frame}{Plain}Some text that fills the frame with words\end{frame}
+\subsection{Two}
+\begin{frame}{Overlay}\begin{itemize}\item<1->A line of words\item<2->And another one\end{itemize}\end{frame}
+\section{Second}
+\subsection{Three}
+\begin{frame}{More}Words that fill the frame\end{frame}
+\begin{frame}{Contents}\tableofcontents\end{frame}
+\begin{frame}[label=last]{Last}Words at the end of the deck\end{frame}
+\end{document}

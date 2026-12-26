@@ -82,13 +82,13 @@ def sample(node, ratio=0.75):
             path = line, distance
             fields = []
         elif el.tag == q("animRot"):
-            fields = [(2, int(el.get("from", 0)) / 60000, int(el.get("to", el.get("by"))) / 60000)]
+            # PowerPoint adds up turns and sizes "by". A turn "from" and "to" replaces the one before.
+            assert el.get("from") is None and el.get("to") is None
+            fields = [(2, int(el.get("by")) / 60000)]
         else:
             assert el.tag == q("animScale")
-            a, b = el.find(q("from")), el.find(q("to"))
-            if b is None:
-                b = el.find(q("by"))
-            fields = [(3, int(a.get("x")) / 100000 if a is not None else 1, int(b.get("x")) / 100000)]
+            assert el.find(q("from")) is None and el.find(q("to")) is None
+            fields = [(3, int(el.find(q("by")).get("x")) / 100000)]
         legs.append((at, length, ramp, fields, path))
     result = []
     for ms in range(0, 1201, 5):
@@ -106,8 +106,8 @@ def sample(node, ratio=0.75):
                 i = min(len(line) - 2, bisect_right(distance, d) - 1)
                 u = (d - distance[i]) / (distance[i + 1] - distance[i] or 1)
                 pose[:2] = [a + (b - a) * u for a, b in zip(line[i], line[i + 1])]
-            for k, a, b in fields:
-                pose[k] = a + (b - a) * u
+            for k, by in fields:
+                pose[k] = pose[k] + by * u if k == 2 else pose[k] * (1 + (by - 1) * u)
         result.append(pose)
     return result
 
@@ -296,8 +296,32 @@ def check(folder):
             assert dx < 0.33 and dr < 0.16 and ds < 0.0011
 
 
+def counting(folder):
+    """A counted number rests at its last value. Its step stays, and nothing pulses in its place."""
+    source = r"""\documentclass{beamer}
+\usepackage{saiku}
+\begin{document}
+\begin{frame}\saikucount[duration=2]{0}{30}\end{frame}
+\end{document}
+"""
+    pptx, report = folder / "count.pptx", folder / "count.json"
+    subprocess.run(
+        ["uv", "run", TOOLS / "saiku-pptx.py", "export", compile_pdf(folder, "count", source), pptx]
+        + ["--editable", "--report", report],
+        check=True,
+    )
+    warnings = [w for page in json.loads(report.read_text()) for w in page["warnings"]]
+    assert len(warnings) == 1 and "count" in warnings[0], warnings
+    with ZipFile(pptx) as package:
+        slide = xml(package.read("ppt/slides/slide1.xml"))
+    assert len(slide.findall(".//p:cTn[@presetClass]", NS)) == 1
+    sizes = [by.get("x") for by in slide.findall(".//p:animScale/p:by", NS)]
+    assert sizes and set(sizes) == {"100000"}, sizes
+
+
 if __name__ == "__main__":
     native()
     BUILD.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=BUILD) as folder:
         check(Path(folder))
+        counting(Path(folder))

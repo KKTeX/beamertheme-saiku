@@ -45,6 +45,67 @@
   for vertex deformations, and improve the timing of eased moves and arcs.
   Added repeatable slide-show capture and measurement tools for macOS.
 
+- Rebuilt the editable PowerPoint export (`--editable`). Text becomes
+  paragraphs that wrap again after an edit, with the original typeface,
+  size, spacing, direction and columns; the fonts are embedded. Everything
+  else becomes native shapes with gradients, transparency, dashes and
+  clipping. LaTeX tables become PowerPoint tables and formulas become Office
+  Math, inside the paragraph where they stand in one, with the sizes and
+  colors of their parts. Frame titles, notes, sections, links, slide numbers,
+  theme colors and fonts are carried over, and headers, footers and
+  backgrounds that repeat move to slide layouts.
+  Added tests with multi-column, vertical, heavily decorated, animated,
+  pdfLaTeX and 240-slide decks.
+
+- Lists in the editable PowerPoint export are real lists. Every item is a
+  paragraph of its own, also where the theme paints its bullets; items were
+  joined into one paragraph before. Painted bullets become characters or
+  picture bullets, nested items carry their level, and numbers count by
+  themselves, also those on a ball, a circle or a square. The main text of a
+  slide fills a body placeholder of its layout. `import --editable` keeps
+  bullets and indents.
+
+- The overlays of a frame become click animations on one slide. Lists stay
+  one text box and appear paragraph by paragraph, replaced parts change with
+  one click, and links, sections and notes follow. Frames that one slide
+  cannot show exactly keep a slide per step. `--overlays slides` restores one
+  slide per step. Transitions set with beamer's own commands are exported too.
+
+- pgfplots axes and pgf-pie charts become native PowerPoint charts with an
+  embedded workbook where PowerPoint can draw the same. `--charts shapes`
+  keeps them as shapes.
+
+- Arrows are single lines with native line ends, and lines between shapes,
+  straight, bent or curved, are connectors that follow when a shape is moved.
+  The text of TikZ nodes, tcolorboxes, blocks and buttons is part of the shape,
+  while a framed word within a sentence stays in its paragraph with the frame
+  as a shape behind it. Navigation symbols use PowerPoint actions and move to
+  the slide layout as one group; links sit on the objects themselves instead
+  of invisible rectangles.
+
+- The editable export keeps the letters that OpenType features choose, such as
+  lining figures and small capitals, shows fonts with 2048 units per em in
+  their size, and keeps the spaces written in a formula. Shades on turned
+  shapes run as in the PDF, rows of narrow pieces that imitate a shading
+  become one shape with a gradient, and patterns clipped by letters no longer
+  vanish.
+
+- PowerPoint export keeps what saiku draws around an object. Rings,
+  brackets, underlines, highlights and motion traces become native, editable
+  shapes that are drawn in time and follow their object; sonar rings,
+  sparkles, crosshairs, echoes, glows and spotlights become temporary shapes.
+  Entrances, exits, emphases and page transitions use the closest native
+  effect instead of a fade or pulse, exits after an entrance play, and
+  simultaneous motions are combined into one path. The importer restores the
+  original effects.
+
+- PowerPoint export plays the effects of parents on their children, also while
+  they turn, grow or appear. Lines between objects, objects that turn along
+  their path, dimmed list items, focused lines of code, keyframe colors and
+  opacities, and "hide on next click" move as in the player. Turns and size
+  changes in a row add up, and loops until the next click return to rest.
+  Tables that appear row by row keep one text per cell.
+
 - Renamed the theme to Saiku (`beamertheme-saiku`). Load it with
   `\usetheme{saiku}`. The command prefix and frame option are now `saiku`.
 

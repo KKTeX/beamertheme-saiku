@@ -1,0 +1,42 @@
+% 文章、見出し、箇条書きの中の数式。
+\documentclass[aspectratio=169]{beamer}
+\usepackage{luatexja-preset}
+\usepackage{amsmath}
+\begin{document}
+\begin{frame}{関数 $f(x)=x^2$ の性質}
+  実数 $x$ に対して関数 $f(x)=\frac{x^2+1}{2}$ を考える。点 $(a,f(a))$ における接線の傾きは $f'(a)=2a$ であり、
+  $\lim_{h\to0}\frac{f(a+h)-f(a)}{h}$ として求められる。このとき $a>0$ なら増加、$a<0$ なら減少する。\par
+  $E=mc^2$ is a formula at the start, and at the end stands $\sum_{k=1}^n k=\frac{n(n+1)}2$
+  \begin{itemize}
+    \item 第一に $\alpha+\beta=\gamma$、第二に\textcolor{red}{赤い $\sqrt{2}$ の値}
+    \item $x\in\mathbb{R}$
+    \item 値は$O(n\log n)$(平均)と$O(n^2)$(最悪)
+  \end{itemize}
+\end{frame}
+\begin{frame}{Justified text with $\alpha$}
+  Let $V$ be a vector space over $\mathbb{R}$ and let $T\colon V\to V$ be linear. If $\lambda_1,\dots,\lambda_n$ are the
+  eigenvalues of $T$, then $\det T=\lambda_1\cdots\lambda_n$ and $\operatorname{tr}T=\sum_i\lambda_i$. Hence $T$ is invertible if and only if
+  no $\lambda_i$ vanishes, in which case $T^{-1}$ has the eigenvalues $1/\lambda_i$.
+\end{frame}
+\begin{frame}{Colours}
+\[ r=\frac{\textcolor{blue}{\text{不足}}}{\textcolor{red}{\text{合計}}},\qquad
+   \left(\mathcolor{blue}{x^2}+y\right)=\textcolor{red}{\mathbf{4100}} \]
+計算すると $3\times 2/3=\textcolor{red}{+2}$ になり、$\textcolor{red}{a}+b$ の先頭だけが赤い。{\Large$100\,r$ と $2^{3\times4}$ の空き。}
+
+{\color{teal} All of $x+\textcolor{red}{\sqrt{y}}$ is green but the root.}
+\end{frame}
+\begin{frame}{Tables of a formula}
+\[ d=\begin{cases}(l+b)^2+p^2&(0\le p)\\(l+b)^2&(p\le -10000)\end{cases}\qquad
+   \begin{array}{rl}x&=\textcolor{cyan}{1+y}\\-x+1&=2\end{array}\qquad
+   \begin{pmatrix}1&-1\\10&\textcolor{red}{0}\end{pmatrix} \]
+\textcolor{cyan}{Cyan in CMYK} \textcolor[gray]{0.3}{and grey}
+\end{frame}
+\begin{frame}{Edges}
+Text above the formula
+
+{\huge$c=b+p+q$}
+
+{\Large$\displaystyle d=\begin{cases}(l+b)^2&(0\le p)\\l&(p\le -10000)\end{cases}$}
+\[ \int_0^\infty e^{-x^2}\,dx=\frac{\sqrt\pi}{2} \]
+\end{frame}
+\end{document}

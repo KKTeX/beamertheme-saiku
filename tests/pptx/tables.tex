@@ -1,0 +1,30 @@
+% 表。罫線、結合、色、折り返す列、TikZ の中の表、分数や入れ子を含む表。
+\documentclass[aspectratio=169]{beamer}
+\usepackage{luatexja-preset}
+\usepackage{booktabs,array,multirow,colortbl,tikz,tabularx}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}{表の種類}
+  \begin{tabular}{@{}lrc@{}}
+    \toprule 項目 & 数量 & 備考\\ \midrule りんご & 120 & 国産\\ みかん & 45 & 輸入\\ Total & 165 & ---\\ \bottomrule
+  \end{tabular}\qquad
+  \begin{tabular}{|l|p{40mm}|r|}
+    \hline 名前 & 説明 & 値\\ \hline alpha & 二行になる長い説明文を入れたセルの折り返し & 0.25\\ \hline beta & 短い説明 & 12.5\\ \hline
+  \end{tabular}\par\bigskip
+  \begin{tabular}{lcc}
+    \toprule & \multicolumn{2}{c}{Score}\\ \cmidrule(lr){2-3} Method & A & B\\ \midrule
+    Ours & $\mathbf{0.92}\pm0.01$ & $x^2$\\ Base & $0.88\pm0.03$ & $\alpha_1$\\ \bottomrule
+  \end{tabular}\qquad
+  \begin{tabular}{|c|c|c|}
+    \hline \rowcolor{blue!20} \textbf{A} & \textbf{B} & \textbf{C}\\ \hline
+    \multirow{2}{*}{結合} & 1 & 2\\ \cline{2-3} & 3 & \cellcolor{red!20}4\\ \hline
+  \end{tabular}
+\end{frame}
+\begin{frame}{置き場所}
+  \begin{tikzpicture}\node[draw=red,rounded corners,inner sep=3mm] {\begin{tabular}{ll} a & b\\ c & \textcolor{red}{d}\end{tabular}};
+   \node at (6,0) {\begin{tabular}{ll} $\frac{1}{2}$ & b\\ c & d\end{tabular}};\end{tikzpicture}\par\bigskip
+  \begin{tabularx}{.8\linewidth}{lX}\hline 見出し & 本文は残りの幅いっぱいに広がって、必要なところで折り返される。The wide column takes the rest.\\\hline 二 & 短い\\\hline\end{tabularx}\par\bigskip
+  \scalebox{.7}{\begin{tabular}{r|l} 1 & one\\\hline 22 & two\end{tabular}}
+  \begin{tabular}{ll} \begin{tabular}{c}x\\y\end{tabular} & z\\ p & q\end{tabular}
+\end{frame}
+\end{document}

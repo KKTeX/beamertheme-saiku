@@ -1,0 +1,98 @@
+\documentclass{beamer}
+\usepackage{saiku}
+\usepackage{tikz}
+\saikusetup{geometry={paper=16:9,margin=40,valign=middle},animation={duration=1}}
+\setbeamertemplate{navigation symbols}{}
+\newenvironment{sheet}{\begin{tikzpicture}[x=\saikuunit,y=\saikuunit,inner sep=0pt,outer sep=0pt]
+  \path[use as bounding box] (0,0) rectangle (880,440);}{\end{tikzpicture}}
+\newcommand\lay[4]{\node at (#1,#2) {\saikuanimate[#3]{#4}};}
+\newcommand\badge[1]{\tikz[x=\saikuunit,y=\saikuunit]{\fill[blue!70!black,rounded corners=6\saikuunit]
+  (0,0) rectangle (130,60);\node[text=white,font=\saikufontsize{18}] at (58,30) {#1};
+  \fill[yellow!80!orange] (114,46) circle[radius=7\saikuunit];}}
+\newcommand\spot[1]{\definecolor{spot}{HTML}{#1}\tikz\fill[spot] (0,0) circle[radius=7\saikuunit];}
+\newcommand\dotmark{\tikz\fill (0,0) circle[radius=7\saikuunit];}
+\begin{document}
+% 残る印。2 回目のクリックで本体が動き、3 回目で消える。
+\begin{frame}
+  \begin{sheet}
+    \lay{120}{360}{id=ring,emphasis=encircle,color=E5542C,start=click}{\Large$a^2+b^2$}
+    \lay{400}{360}{id=brack,emphasis=brackets,color=00685F,start=with,delay=.3}{\Large$(x-2)^2$}
+    \lay{700}{360}{id=wavy,emphasis=squiggle,color=00685F,start=with,delay=.6}{\Large$x^2-4x$}
+    \lay{120}{180}{id=under,emphasis=underline,color=CC2222,start=with,ease=out}{\Large 下線を引く}
+    \lay{400}{180}{id=high,emphasis=highlight,color=FFDA65,start=with}{\Large 目立たせる}
+    \lay{700}{180}{id=turned,emphasis=encircle,color=7A3FA0,start=with}{\badge{turn}}
+  \end{sheet}
+  \saikuplay{ring}{path=line,dx=0,dy=-120,start=click}
+  \saikuplay{turned}{emphasis=spin,angle=30,start=with}
+  \saikuplay{brack}{home,start=with}
+  \saikuplay{ring}{out=fade,start=click}
+  \saikuplay{under}{out=fly,direction=left,start=with}
+\end{frame}
+% 印が付く前に動いた本体。印は動いた先に付く。
+\begin{frame}
+  \begin{sheet}
+    \lay{160}{330}{id=away,path=line,dx=220,dy=40}{\Large$e^{i\pi}$}
+    \lay{160}{150}{id=grown,emphasis=grow,scale=1.5}{\badge{grow}}
+    \lay{640}{330}{id=back,path=arc,dx=140,dy=0,trace,color=2255CC}{\dotmark}
+    \lay{560}{110}{id=both,emphasis=underline,color=CC2222,path=line,dx=160,dy=0}{\Large 動きながら}
+  \end{sheet}
+  \saikuplay{away}{emphasis=encircle,color=E5542C,start=click}
+  \saikuplay{grown}{emphasis=brackets,color=00685F,start=with}
+  \saikuplay{back}{home,start=with}
+\end{frame}
+% 通った跡。形、速さ、折れ線、往復、消え方。
+\begin{frame}
+  \begin{sheet}
+    \lay{60}{380}{path=line,dx=300,dy=-50,trace,color=E5542C}{\dotmark}
+    \lay{480}{330}{path=circle,dx=150,dy=0,trace,color=00685F,ease=linear}{\dotmark}
+    \lay{60}{200}{route={0/0,120/0,120/90,260/90,300/-20},trace,color=2255CC}{\dotmark}
+    \lay{480}{120}{path=figure-eight,dx=260,dy=0,trace,color=7A3FA0,repeat=2}{\dotmark}
+    \lay{700}{390}{path=line,dx=140,dy=0,trace,color=CC2222,reverse}{\dotmark}
+    \lay{700}{60}{id=gone,path=line,dx=140,dy=0,trace,color=CC2222}{\dotmark}
+  \end{sheet}
+  \saikuplay{gone}{out=fade,start=click}
+\end{frame}
+% 通り過ぎる印。終わると何も残らない。
+\begin{frame}
+  \begin{sheet}
+    \lay{110}{350}{emphasis=sonar,color=D09000}{\badge{sonar}}
+    \lay{330}{350}{emphasis=sparkles,color=D09000}{\badge{sparkles}}
+    \lay{550}{350}{emphasis=crosshair,color=CC2222}{\badge{crosshair}}
+    \lay{770}{350}{emphasis=echo,color=CC2222}{\badge{echo}}
+    \lay{110}{150}{emphasis=magnify,color=00685F}{\badge{magnify}}
+    \lay{330}{150}{emphasis=scan,color=CC2222}{\badge{scan}}
+    \lay{550}{150}{emphasis=sonar,color=D09000,repeat=2}{\badge{twice}}
+    \lay{770}{150}{emphasis=spotlight,start=click}{\badge{spotlight}}
+    \lay{110}{40}{emphasis=glow,color=D09000}{\badge{glow}}
+    \lay{330}{40}{emphasis=blast}{\badge{blast}}
+    \lay{550}{40}{emphasis=flicker}{\badge{flicker}}
+  \end{sheet}
+\end{frame}
+% 色と濃さ。図形の集まりは色を替えた写しを重ねる。
+\begin{frame}
+  \begin{sheet}
+    \lay{110}{370}{emphasis=color,color=CC2222}{\Large 色}
+    \lay{330}{370}{emphasis=color,color=CC2222}{\badge{color}}
+    \lay{550}{370}{emphasis=darken}{\badge{darken}}
+    \lay{770}{370}{emphasis=transparency}{\badge{faint}}
+    \lay{110}{220}{emphasis=brush,color=00885F}{\badge{brush}}
+    \lay{330}{220}{emphasis=desaturate}{\badge{grey}}
+    \lay{550}{220}{emphasis=color-pulse,color=CC2222}{\badge{pulse}}
+    \lay{770}{220}{emphasis=shimmer}{\badge{shimmer}}
+    \lay{110}{70}{emphasis=lighten}{\badge{lighten}}
+    \lay{330}{70}{emphasis=complement}{\badge{complement}}
+    \lay{550}{70}{emphasis=contrast}{\badge{contrast}}
+    \lay{770}{70}{emphasis=bold}{\Large 太く bold}
+  \end{sheet}
+\end{frame}
+% まとめて動く組の中の印と跡。組と本体が同時に動き、組の後でも動く。
+\begin{frame}
+  \saikugroup[path=line,dx=0,dy=-60,start=click]{rig}{%
+    \begin{sheet}
+      \lay{200}{260}{emphasis=encircle,color=E5542C}{\Large$a+b$}
+      \lay{560}{260}{path=line,dx=160,dy=40,trace,color=2255CC}{\spot{118833}}
+      \lay{200}{120}{id=late,emphasis=pulse}{\spot{AA6611}}
+    \end{sheet}}
+  \saikuplay{late}{path=line,dx=200,dy=0,start=click}
+\end{frame}
+\end{document}

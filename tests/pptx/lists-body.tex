@@ -1,0 +1,174 @@
+% 箇条書きの検査。テーマごとに記号の描き方が違う。uv run tools/test-pptx-editable.py lists で検査する。
+\usepackage[most]{tcolorbox}
+\begin{document}
+\section{Lists}
+\begin{frame}{Levels}
+  Lead-in text before the list.
+  \begin{itemize}
+    \item First point
+      \begin{itemize}
+        \item Nested point
+        \item Another nested point
+          \begin{itemize}
+            \item Third level one
+            \item Third level two
+          \end{itemize}
+      \end{itemize}
+    \item Second point
+  \end{itemize}
+\end{frame}
+\begin{frame}{Long items}
+  \begin{itemize}
+    \item A long item whose text runs over the end of the line so that it has to be set on two lines or even more of them, as many items have
+    \item Short
+    \item A formula $a^2+b^2=c^2$ in the middle and at the end $x=\frac{1}{2}$
+
+      Second paragraph of the third item.
+    \item $e^{i\pi}+1=0$
+    \item Broken here\\by hand
+  \end{itemize}
+\end{frame}
+\begin{frame}{Descriptions}
+  \begin{description}[Longest term]
+    \item[Term] The meaning of the term, explained at a length that needs a second line below the first one of this item
+    \item[Longest term] Short meaning
+    \item[B] Another one
+  \end{description}
+  \begin{itemize}
+    \item[$\Rightarrow$] Arrow
+    \item[--] Dash
+    \item[] Nothing in front
+    \item[Q1] A question
+  \end{itemize}
+\end{frame}
+\begin{frame}{Columns}
+  \begin{columns}
+    \column{.45\textwidth}
+    \begin{itemize}
+      \item Left one
+      \item Left two is long enough to be broken over two lines
+      \item Left three
+    \end{itemize}
+    \column{.45\textwidth}
+    \begin{itemize}
+      \item Right one
+        \begin{itemize}
+          \item Right nested
+        \end{itemize}
+      \item Right two
+    \end{itemize}
+  \end{columns}
+\end{frame}
+\begin{frame}{Boxes}
+  \begin{block}{A block}
+    \begin{itemize}
+      \item In a block
+      \item Second in a block
+    \end{itemize}
+  \end{block}
+  \begin{tcolorbox}[title=Box]
+    \begin{enumerate}
+      \item In a box
+      \item Second in a box
+    \end{enumerate}
+  \end{tcolorbox}
+  After the boxes.
+\end{frame}
+\begin{frame}{Steps}
+  \begin{itemize}
+    \item<1-> Alpha
+    \item<2-> Beta
+    \item<3-> Gamma
+  \end{itemize}
+  \only<2>{Only on two}
+\end{frame}
+\begin{frame}{Far apart}
+  \begin{itemize}\setlength\itemsep{2em}
+    \item Far
+    \item Apart
+      \begin{itemize}
+        \item Very indented text
+      \end{itemize}
+    \item Set
+  \end{itemize}
+  \begin{quote}A quotation is no list.\end{quote}
+  One line\par Another line\par Last line
+\end{frame}
+\begin{frame}{Numbers}
+  \begin{enumerate}
+    \item One
+    \item Two
+      \begin{enumerate}
+        \item Inner one
+        \item Inner two
+      \end{enumerate}
+    \item Three
+  \end{enumerate}
+\end{frame}
+\begin{frame}{Plain numbers}
+  \setbeamertemplate{enumerate items}[default]
+  \setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+  \begin{enumerate}
+    \item Plain one
+    \item Plain two
+      \begin{enumerate}
+        \item Plain inner one
+        \item Plain inner two
+      \end{enumerate}
+    \item Plain three
+  \end{enumerate}
+\end{frame}
+\begin{frame}{Framed words}
+  \begin{itemize}
+    \item \tcbox[on line, size=fbox]{framed} and the rest of it
+    \item Whole
+    \item Before \tcbox[on line, size=fbox]{framed} and behind it
+  \end{itemize}
+\end{frame}
+\begin{frame}{Many numbers}
+  \begin{columns}[T]
+    \column{.45\textwidth}
+    \setbeamertemplate{enumerate items}[circle]
+    \begin{enumerate}\setlength\itemsep{0pt}\setlength\baselineskip{13.6pt}
+      \item Round a \item Round b \item Round c \item Round d \item Round e \item Round f
+      \item Round g \item Round h \item Round i \item Round j \item Round k \item Round l
+    \end{enumerate}
+    \column{.45\textwidth}
+    \setbeamertemplate{enumerate items}[square]
+    \begin{enumerate}
+      \item Square one
+        \begin{enumerate}
+          \item Square inner one
+          \item Square inner two
+        \end{enumerate}
+      \item \textbf{Square} two
+    \end{enumerate}
+    Words between the items.
+    \begin{enumerate}\setcounter{enumi}{8}
+      \item Square nine
+      \item Square ten
+    \end{enumerate}
+    \begin{enumerate}
+      \item Square again
+    \end{enumerate}
+  \end{columns}
+\end{frame}
+\begin{frame}{Numbers that stay}
+  \setbeamertemplate{enumerate items}[square]
+  \begin{enumerate}\setcounter{enumi}{19}
+    \item Number twenty
+    \item Number twenty-one
+  \end{enumerate}
+  \begin{enumerate}[I]
+    \item Roman one
+    \item Roman two
+  \end{enumerate}
+  \setbeamercolor{block body}{bg=orange!70}
+  \begin{block}{Coloured}
+    \begin{enumerate}
+      \item Coloured one
+      \item Coloured two
+    \end{enumerate}
+  \end{block}
+\end{frame}
+\end{document}

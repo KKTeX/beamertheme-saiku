@@ -1,0 +1,28 @@
+% 数式、ノート、重ね合わせ。math-cm.tex と math-unicode.tex が読む。
+\begin{document}
+\section{Calculus}
+\begin{frame}{Displays}
+  Inline $\int_0^1 f(x)\,dx = F(1)-F(0)$ and $\alpha_i^2+\sqrt[3]{x+1}$ in a sentence.
+  \[ \int_{-\infty}^{\infty} e^{-x^2}\,dx=\sqrt{\pi},\qquad \lim_{n\to\infty}\Bigl(1+\frac1n\Bigr)^n=e \]
+  \[ \sum_{k=0}^{n}\binom{n}{k}x^k y^{n-k}=(x+y)^n \]
+  \begin{align*}
+    \nabla\cdot\mathbf{E}&=\frac{\rho}{\varepsilon_0}\\
+    \nabla\times\mathbf{B}&=\mu_0\mathbf{J}+\mu_0\varepsilon_0\frac{\partial\mathbf{E}}{\partial t}
+  \end{align*}
+  \note{Explain the Gaussian integral. \par Then go on to $x^2$.}
+\end{frame}
+\note{A note written after the frame.}
+\section{Algebra}
+\begin{frame}{Structures}
+  \[ A=\begin{pmatrix} a & b\\ c & d\end{pmatrix},\quad \det A = ad-bc,\quad
+     |x|=\begin{cases} x & (x\ge 0)\\ -x & (x<0)\end{cases} \]
+  \[ \hat{H}\psi=\overline{z}+\vec{v}+\tilde{w}+\dot{q},\quad \underbrace{a+\cdots+a}_{n\text{ times}} \]
+  \[ \mathbb{R}\subset\mathbb{C},\quad \mathcal{L}(\theta)=\prod_{i=1}^{N}p(x_i\mid\theta),\quad f'(x)\to\sin\theta \]
+  \begin{equation} \left[\frac{a}{b}\middle/\frac{c}{d}\right]\neq\left\{x\in A \,\middle|\, x>0\right\}\end{equation}
+  \note[item]{First point}\note[item]{Second point with \textbf{bold}}
+\end{frame}
+\begin{frame}<1-2>{Overlays}
+  \only<1>{One}\only<2>{Two} \begin{tikzpicture}\draw (0,0) circle (.5);\node[draw] at (2,0) {box};\end{tikzpicture}
+  \note<2>{Only on the second step.}
+\end{frame}
+\end{document}

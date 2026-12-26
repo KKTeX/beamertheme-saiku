@@ -1,0 +1,84 @@
+% 行の中の枠。枠の語は文に残り、枠は文の後ろの図形になる。文の外の枠は、文字を持つ図形のまま。
+\documentclass[aspectratio=169]{beamer}
+\usepackage{luatexja-preset}
+\usepackage[most]{tcolorbox}
+\usetikzlibrary{arrows.meta,positioning}
+\setbeamertemplate{navigation symbols}{}
+\newtcbox{\framed}{on line,size=fbox}
+\newtcbox{\key}{on line,size=fbox,arc=2pt,colback=gray!15,colframe=gray!70!black,fontupper=\ttfamily\small}
+\newcommand\chip[1]{\tikz[baseline=(n.base)]\node[draw=teal,fill=teal!15,rounded corners=2pt,inner sep=2pt](n){#1};}
+\begin{document}
+% 1. 項目の先頭、途中、末尾、一つの項目に複数、折り返した行、内側の項目
+\begin{frame}{Items}
+  \begin{itemize}
+    \item \fbox{First} word of an item
+    \item A plain item
+    \item A word \framed{between} two others
+    \item The last word is \fcolorbox{red}{yellow}{painted}
+    \item Press \key{Ctrl}+\key{C} and then \key{Ctrl}+\key{V} to copy
+    \item A long item that is broken over two lines, since it goes on and on until the word \chip{node} stands in the second line of it, and \chip{more} follows
+      \begin{itemize}
+        \item Nested with \colorbox{yellow}{a marked phrase} in it
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+% 2. 段落、括弧、リンク、和文、中央揃え
+\begin{frame}{Sentences}
+  A paragraph with \fbox{one} frame that is long enough for a second line, so that \framed{another} one can stand there and the words behind it are not cut off.
+
+  \fbox{Start} of a paragraph, (\fbox{x}) in brackets and a \href{https://example.com/}{\colorbox{cyan!30}{link}} to follow.
+
+  この文では\fbox{枠}の中の語と\colorbox{yellow}{目立つ語}を続けて読む。
+
+  \begin{center}
+    Centred text of two lines with \fbox{a frame}\\
+    \chip{Left} and in the middle of the line below
+  \end{center}
+\end{frame}
+% 3. 枠や箱や表の中の文
+\begin{frame}{Inside boxes}
+  \begin{block}{Block}
+    Text of a block with \fbox{framed} words.
+  \end{block}
+  \begin{tcolorbox}[title=Box]
+    \begin{itemize}
+      \item In a box, \key{Esc} leaves it
+      \item Another item
+    \end{itemize}
+  \end{tcolorbox}
+  \begin{tabular}{ll}
+    \hline Key & Meaning\\\hline
+    Use \fbox{A} here & first\\
+    second & third\\\hline
+  \end{tabular}
+\end{frame}
+% 4. 行の一部ではない枠
+\begin{frame}{No lines}
+  \fbox{Alone}\par\smallskip
+  \framed{Row} \framed{of} \framed{frames}\par\smallskip
+  \beamerbutton{Go}\par\bigskip
+  \begin{tikzpicture}[>=Stealth,box/.style={draw,fill=blue!10}]
+    \node[box](a){Input};
+    \node[right=1mm of a](n){note};
+    \node[box,right=12mm of n](b){Model};
+    \node[box,right=of b](c){Output};
+    \draw[->](n)--(b);
+    \draw[->](b)--node[above]{yes}(c);
+  \end{tikzpicture}
+
+  A last line of words.
+\end{frame}
+% 5. 段階表示。枠は項目と同じクリックで現れる
+\begin{frame}{Steps}
+  \begin{itemize}
+    \item<1-> Start with \fbox{one} frame
+    \item<2-> Go on with \key{two} and \chip{three}
+    \item<3-> \fcolorbox{red}{yellow}{Four} ends it
+  \end{itemize}
+  \only<4>{A line that moves all up.}
+\end{frame}
+% 6. 枠で始まる文を途中で切る
+\begin{frame}{Cut}
+  \fbox{Start} of a line that is long enough to go on in the next line of the same paragraph, where \framed{more} stands \pause and then stays.
+\end{frame}
+\end{document}

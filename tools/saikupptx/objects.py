@@ -90,7 +90,7 @@ def style(node, default, factor):
         + num(size)
         + r"}\color[HTML]{"
         + color
-        + "}"
+        + "}{}"  # \color drops a space behind it
         + (r"\bfseries " if bold else "")
         + (r"\itshape " if italic else "")
     )
@@ -134,12 +134,26 @@ def paragraphs(body, refs, factor):
                     value = "$" + value + "$"
                 if fmt is not None and fmt.find("a:solidFill/*/a:alpha[@val='0']", NS) is not None:
                     value = r"\phantom{" + value + "}"
+                if fmt is not None and len(item.text or "") == 1 and abs(extra := int(fmt.get("spc", 0)) * 127 * factor) > 1:
+                    value += r"\hspace{" + num(extra) + r"\saikuunit}"  # the room in the frame of a word
                 spans.append("{" + style(fmt, default, factor) + value + "}")
         result.append("".join(spans))
     return result
 
 
+def listed(shape, factor):
+    """Bullets and indented paragraphs, which a node of TikZ would lose."""
+    for props in shape.iterfind("p:txBody/a:p/a:pPr", NS):
+        if any(props.find(q("a:" + kind)) is not None for kind in ("buChar", "buAutoNum", "buBlip")):
+            return True
+        if props.get("algn", "l") in ("l", "just") and int(props.get("marL", 0)) * factor > 1:
+            return True
+    return False
+
+
 def textbox(shape, refs, factor):
+    if listed(shape, factor):
+        return None  # the layer of the PDF shows them
     body = shape.find(q("txBody"))
     if body is None or not (body.findall(".//a:t", NS) or body.findall(".//m:oMath", NS)):
         return ""

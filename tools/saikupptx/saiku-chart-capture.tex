@@ -1,0 +1,156 @@
+% Used only in a private temporary PDF. Names the parts of each pgfplots axis
+% there, and writes what the axis was drawn from to a private file.
+\ifcase0\ifdefined\pgfplots@BEGIN@init@and@draw@axis1\fi\ifdefined\pgfpie@slice1\fi\relax\expandafter\endinput\fi
+\newwrite\saikuchart@file
+\immediate\openout\saikuchart@file=saiku-charts.txt
+\newcount\saikuchart@axis
+\newcount\saikuchart@entry
+\def\saikuchart@plot{0}
+\def\saikuchart@open#1{\pdfextension literal page{/SAIKUChart-\the\saikuchart@axis-#1 BMC}}
+\def\saikuchart@close{\pdfextension literal page{EMC}}
+%
+% ---- one line for each fact -------------------------------------------
+\def\saikuchart@line#1{\immediate\write\saikuchart@file{\directlua{saiku_pptx_chart_line("\the\saikuchart@axis",#1)}}}
+\def\saikuchart@put#1#2{\saikuchart@line{"#1","\luaescapestring{\detokenize\expandafter{#2}}"}}
+\def\saikuchart@value#1#2{\begingroup\edef\saikuchart@temp{#2}\saikuchart@put{#1}\saikuchart@temp\endgroup}
+\def\saikuchart@macro#1#2{\begingroup\expandafter\let\expandafter\saikuchart@temp\csname#2\endcsname
+  \ifx\saikuchart@temp\relax\else\saikuchart@put{#1}\saikuchart@temp\fi\endgroup}
+\def\saikuchart@key#1#2{\begingroup\pgfkeysgetvalue{/pgfplots/#2}\saikuchart@temp
+  \ifx\saikuchart@temp\relax\else\saikuchart@put{#1}\saikuchart@temp\fi\endgroup}
+%
+% ---- the slices of pgf-pie --------------------------------------------
+\ifdefined\pgfpie@slice
+  \let\saikuchart@circle\pgfpie@pie@circle
+  \def\pgfpie@pie@circle#1{\global\advance\saikuchart@axis1 \saikuchart@circle{#1}}
+  \let\saikuchart@slice\pgfpie@slice
+  \def\pgfpie@slice#1#2#3#4#5#6#7#8{%
+    \begingroup\pgfmathparse{#3}\saikuchart@value{slice-\pgfpie@i}{\pgfmathresult}\endgroup
+    \begingroup\expandafter\def\expandafter\saikuchart@temp\expandafter{#4}\saikuchart@put{name-slice-\pgfpie@i}\saikuchart@temp\endgroup
+    \saikuchart@open{slice-\pgfpie@i}\saikuchart@slice{#1}{#2}{#3}{#4}{#5}{#6}{#7}{#8}\saikuchart@close}
+\fi
+\ifdefined\pgfplots@BEGIN@init@and@draw@axis\else\expandafter\endinput\fi
+%
+% ---- the parts of an axis pass here with the names of their styles ----
+\def\saikuchart@do#1{%
+  \expandafter\def\csname saikuchart@part@#1 grid style\endcsname{grid-#1}%
+  \expandafter\def\csname saikuchart@part@#1tick style\endcsname{tick-#1}%
+  \expandafter\def\csname saikuchart@part@#1tick label style\endcsname{number-#1}%
+  \expandafter\def\csname saikuchart@part@outer #1 axis line\endcsname{line-#1}%
+  \expandafter\def\csname saikuchart@part@inner #1 axis line\endcsname{line-#1}%
+  \expandafter\def\csname saikuchart@part@axis #1 label\endcsname{label-#1}}
+\saikuchart@do x\saikuchart@do y
+\expandafter\def\csname saikuchart@part@axis background\endcsname{back}
+\expandafter\def\csname saikuchart@part@boxed axis line\endcsname{line-box}
+\expandafter\def\csname saikuchart@part@axis title\endcsname{title}
+\expandafter\def\csname saikuchart@part@legend style\endcsname{legend}
+\newif\ifsaikuchart@extra
+\let\saikuchart@done\relax
+\let\saikuchart@onlayer\pgfplotsonlayer@
+\let\saikuchart@endonlayer\endpgfplotsonlayer
+\def\pgfplotsonlayer@#1#2{%
+  \saikuchart@onlayer{#1}{#2}%
+  \let\saikuchart@done\relax
+  \ifsaikuchart@extra\else
+    \ifcsname saikuchart@part@#2\endcsname
+      \saikuchart@open{\csname saikuchart@part@#2\endcsname}\let\saikuchart@done\saikuchart@close
+    \fi
+  \fi}
+\def\endpgfplotsonlayer{\saikuchart@done\let\saikuchart@done\relax\saikuchart@endonlayer}
+\let\saikuchart@extraticks\pgfplots@draw@extra@ticks@onorientedsurf@
+\def\pgfplots@draw@extra@ticks@onorientedsurf@#1#2{\begingroup\saikuchart@extratrue\saikuchart@extraticks{#1}{#2}\endgroup}
+\let\saikuchart@ticklabel\pgfplots@show@ticklabel@@
+\def\pgfplots@show@ticklabel@@#1#2{%
+  \ifsaikuchart@extra\saikuchart@ticklabel{#1}{#2}\else
+    \saikuchart@open{text-#1-\the\numexpr\ticknum\relax}\saikuchart@ticklabel{#1}{#2}\saikuchart@close
+  \fi}
+\let\saikuchart@small\pgfplots@show@small@legendplots
+\long\def\pgfplots@show@small@legendplots#1#2{%
+  \global\advance\saikuchart@entry1
+  \saikuchart@open{key-\the\saikuchart@entry}\saikuchart@small{#1}{#2}\saikuchart@close}
+%
+% ---- the axis itself --------------------------------------------------
+\let\saikuchart@begin\pgfplots@BEGIN@init@and@draw@axis
+\def\pgfplots@BEGIN@init@and@draw@axis{%
+  \global\advance\saikuchart@axis1 \global\saikuchart@entry0
+  \saikuchart@begin}
+\let\saikuchart@descriptions\pgfplots@create@axis@descriptions
+\def\pgfplots@create@axis@descriptions{\saikuchart@record\saikuchart@descriptions}
+\def\saikuchart@limits#1{%
+  \begingroup
+  \pgfplotscoordmath{#1}{datascaletrafo get params}%
+  \saikuchart@value{scale-#1}{\pgfplotsretval/\pgfplotsretvalb}%
+  \endgroup
+  \saikuchart@value{range-#1}{\csname pgfplots@#1min\endcsname/\csname pgfplots@#1max\endcsname}%
+  \saikuchart@key{direction-#1}{#1 dir/value}%
+  \pgfplots@if{pgfplots@#1islinear}{}{\saikuchart@value{base-#1}{e\pgfkeysvalueof{/pgfplots/log basis #1}}}%
+  \saikuchart@macro{major-#1}{pgfplots@prepared@tick@positions@major@#1}%
+  \saikuchart@macro{minor-#1}{pgfplots@prepared@tick@positions@minor@#1}%
+  \ifcsname pgfplots@symbolic@coords@#1@inverse\endcsname\saikuchart@names{#1}\fi}
+\def\saikuchart@names#1{%
+  \begingroup
+  \expandafter\pgfplotsarrayforeachungrouped\csname pgfplots@symbolic@coords@#1@inverse\endcsname\as\saikuchart@name{%
+    \saikuchart@put{name-#1-\pgfplotsarrayforeachindex}\saikuchart@name}%
+  \endgroup}
+\def\saikuchart@record{%
+  \begingroup
+  \saikuchart@key{type}{axis type}%
+  \ifpgfplots@threedim\saikuchart@value{solid}{1}\fi
+  \ifpgfplots@stackedmode\saikuchart@value{stacked}{\pgfplots@stacked@dir}\fi
+  \saikuchart@limits x\saikuchart@limits y%
+  \pgfinterruptboundingbox
+  \pgfscope
+  \saikuchart@open{area}%
+  \pgfplots@clippath@install@pathcmd{\pgfusepath{clip}}%
+  \saikuchart@close
+  \endpgfscope
+  \endpgfinterruptboundingbox
+  \endgroup}
+%
+% ---- the coordinates of the plots, as the survey left them ------------
+\newcount\saikuchart@survey
+\let\saikuchart@prepare\pgfplots@PREPARE@COORD@STREAM
+\long\def\pgfplots@PREPARE@COORD@STREAM#1{%
+  \saikuchart@prepare{#1}%
+  \global\advance\saikuchart@survey1
+  \expandafter\gdef\expandafter\pgfplotsaxisdatapointsurveyed\expandafter{\expandafter\saikuchart@typed\pgfplotsaxisdatapointsurveyed}}
+\def\saikuchart@typed{%
+  \ifpgfplotsaxisparsecoordinateok
+    \directlua{saiku_pptx_chart_typed(\the\saikuchart@survey,
+      "\luaescapestring{\detokenize\expandafter{\pgfplots@current@point@x@unfiltered}}",
+      "\luaescapestring{\detokenize\expandafter{\pgfplots@current@point@y@unfiltered}}")}%
+  \fi}
+\let\saikuchart@enqueue\pgfplots@addplot@enqueue@coords
+\long\def\pgfplots@addplot@enqueue@coords#1#2{%
+  \begingroup\def\saikuchart@temp{#2}%
+  \ifx\saikuchart@temp\pgfutil@empty
+    % Not a plot, but something that uses the plots, such as "fill between"
+    \expandafter\endgroup\expandafter\pgfutil@firstoftwo
+  \else\expandafter\endgroup\expandafter\pgfutil@secondoftwo\fi
+  {\saikuchart@enqueue{#1}{#2}}%
+  {\expandafter\saikuchart@enqueue\expandafter{\expandafter\def\expandafter\saikuchart@plot\expandafter{\the\saikuchart@survey}#1}{#2}}}
+\let\saikuchart@visualize\pgfplots@stored@plotlist@visualize@selected@phases
+\def\pgfplots@stored@plotlist@visualize@selected@phases#1{%
+  \begingroup
+  \directlua{saiku_pptx_chart_clear()}%
+  \ifpgfplots@LUA@backend@supported
+    \directlua{saiku_pptx_chart_series(\pgfplots@LUA@backend@plotnum)}%
+  \else
+    \def\pgfplots@coord@stream@start{}%
+    \def\pgfplots@coord@stream@end{}%
+    \def\pgfplots@coord@stream@coord{%
+      \directlua{saiku_pptx_chart_point("\pgfplots@current@point@x","\pgfplots@current@point@y")}}%
+    \expandafter\pgfplots@coord@stream@foreach@NORMALIZED\expandafter{\pgfplots@stored@current@data}%
+  \fi
+  \saikuchart@line{"plot-\saikuchart@plot",saiku_pptx_chart_points(\saikuchart@plot)}%
+  \endgroup
+  \saikuchart@visualize{#1}}
+\let\saikuchart@stream\pgfplots@coord@stream@finalize@storedcoords@START
+\def\pgfplots@coord@stream@finalize@storedcoords@START{%
+  \saikuchart@open{\pgfplots@visphase@name-\saikuchart@plot}%
+  \saikuchart@stream
+  \saikuchart@close}
+\let\saikuchart@mark\pgfplots@markers@mark@handler
+\def\pgfplots@markers@mark@handler#1{%
+  \ifpgfplots@scatterplotenabled
+    \saikuchart@open{mark-\saikuchart@plot-\the\numexpr\coordindex\relax}\saikuchart@mark{#1}\saikuchart@close
+  \else\saikuchart@mark{#1}\fi}

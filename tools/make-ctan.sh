@@ -54,7 +54,7 @@ sed -e 's#\.\./examples/ivory-mv.tex#../ivory-mv.tex#g' -e 's#\.\./examples/imag
 cp tools/animation-*.mjs "$pkg/tools/"
 cp viewer/pptx*.md "$pkg/viewer/"
 mkdir -p "$pkg/tools/saikupptx"
-cp tools/saikupptx/*.py tools/saikupptx/*.lua tools/saikupptx/*.mjs "$pkg/tools/saikupptx/"
+cp tools/saikupptx/*.py tools/saikupptx/*.lua tools/saikupptx/*.tex tools/saikupptx/*.mjs "$pkg/tools/saikupptx/"
 cp tools/saiku-pptx.py tools/pptx-layers.mjs "$pkg/tools/"
 
 # 4. 日本語のリファレンス（README.md から開発用の部分を除く。make-public.sh と同じ規則）

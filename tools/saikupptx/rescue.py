@@ -20,6 +20,7 @@ def approximate(parts, names, dest, flat):
     import pymupdf as pdf
 
     from .office import placeholder
+    from .overlay_merge import counted
 
     size = xml(parts["ppt/presentation.xml"]).find(q("sldSz"))
     w, h = (int(size.get(axis)) / 12700 for axis in ("cx", "cy"))
@@ -117,8 +118,9 @@ def approximate(parts, names, dest, flat):
                     fn = page.draw_oval if kind == "ellipse" else page.draw_rect
                     fn(rect, fill=fill, color=stroke)
             paragraphs = shape.findall(".//a:p", NS)
-            for n, p in enumerate(paragraphs):
-                chunks = []
+            for n, (p, count) in enumerate(zip(paragraphs, counted(paragraphs))):
+                shown = p.find("a:pPr/a:buClr/*/a:alpha[@val='0']", NS) is None
+                chunks = [f"{count}. "] if count and shown else []
                 for el in p.iter(q("a:t"), q("m:oMath")):
                     if el.tag == q("a:t"):
                         hidden = el.getparent().find("a:rPr/a:solidFill/*/a:alpha[@val='0']", NS)
@@ -127,7 +129,8 @@ def approximate(parts, names, dest, flat):
                         try:
                             chunks.append(tex_math(el))
                         except ValueError:
-                            chunks.extend(t.text or "" for t in el.iter(q("m:t")))
+                            seen = (t for t in el.iter(q("m:t")) if next(t.iterancestors(q("m:phant")), None) is None)
+                            chunks.extend(t.text or "" for t in seen)
                 fmt = p.find(".//a:rPr", NS)
                 pt = int(fmt.get("sz", 1800)) / 100 if fmt is not None else 18
                 step = rect.height / len(paragraphs)
